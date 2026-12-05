@@ -1,0 +1,7 @@
+digraph G {graph [bgcolor="white",pad=.17,nodesep=.28,ranksep=.50];node [shape=box,style="rounded,filled",fillcolor="#e8f3ee",color="#7b9f91",fontname="DejaVu Sans",fontsize=12,margin=".14,.1"];edge [color="#3c6d5c",fontname="DejaVu Sans",fontsize=10];
+c[label="ShopController
+catalogue · desk · sell · receive"];i[label="Inventory
+sell · acceptReturn · order · receive"];a[label="Access
+security · users · owner"];r[label="Rules
+quantity · returnDate · price · validPassword"];j[label="JdbcTemplate"];t[label="Clock"];b[label="Bookstore"];c->i[label="delegates"];c->r;a->r;i->r;i->j;c->j;a->j;i->t;b->t[label="creates"];
+}
