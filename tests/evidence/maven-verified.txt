@@ -1,0 +1,8 @@
+6 December 2026 | Bookstore 0.2.0 | Java 17 and Maven offline verification
+The build ran from a temporary source copy. Mockito loaded its startup agent for the sandbox.
+com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:booktest user=SA
+org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:booktest (H2 2.3)
+o.f.core.internal.command.DbMigrate      : Successfully applied 3 migrations to schema "public", now at version v3 (execution time 00:00.052s)
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.904 s -- in pk.bookstore.BookstoreTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
