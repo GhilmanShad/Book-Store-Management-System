@@ -1,4 +1,72 @@
-<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book catalogue</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><strong>Bookstore</strong><a href="/">Catalogue</a><a th:if="${owner}" href="/owner">Owner desk</a><form th:action="@{/logout}" method="post"><button>Sign out</button></form></header>
-<main><h1>Book catalogue</h1><form class="line" action="/" method="get"><label>Title or author<input type="search" name="q" th:value="${q}" placeholder="Search books" size="38"></label><button>Search</button><a th:if="${!q.isEmpty()}" href="/">Clear</a></form>
-<article><table><thead><tr><th>Title and author</th><th>Publisher</th><th>Edition</th><th>Price (PKR)</th><th>Available</th></tr></thead><tbody><tr th:each="b : ${books}"><td><strong th:text="${b.title}"></strong><small th:text="${b.author}"></small></td><td th:text="${b.publisher}"></td><td th:text="${b.edition_label == '' ? '—' : b.edition_label}"></td><td th:text="${b.price}"></td><td th:text="${b.stock}"></td></tr></tbody></table></article><p th:if="${books.isEmpty()}">No editions match your search.</p></main></body></html>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book catalogue | Bookstore</title>
+  <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#catalogue-content">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" th:href="@{/}" href="/"><span class="book-mark" aria-hidden="true"></span> Bookstore</a>
+    <nav aria-label="Main navigation">
+      <a class="current" th:href="@{/}" href="/" aria-current="page">Catalogue</a>
+      <a th:if="${owner}" th:href="@{/owner}" href="/owner">Owner desk</a>
+    </nav>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Sign out</button></form>
+  </header>
+  <main class="catalogue-main" id="catalogue-content">
+    <section class="hero catalogue-hero" aria-labelledby="catalogue-heading">
+      <div class="hero-content">
+        <h1 id="catalogue-heading">Book catalogue</h1>
+        <form class="search-form" th:action="@{/}" method="get" role="search">
+          <label for="book-query">Search by title or author</label>
+          <div class="search-controls">
+            <input id="book-query" type="search" name="q" th:value="${q}" placeholder="e.g. Paramount or Hamida">
+            <button type="submit">Search</button>
+            <a th:if="${!q.isEmpty()}" th:href="@{/}" href="/">Clear</a>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="catalogue-results" aria-labelledby="results-heading">
+      <div class="card-heading">
+        <h2 id="results-heading" th:text="${q.isEmpty() ? 'All editions' : 'Search results'}">All editions</h2>
+        <span class="result-count" th:text="${books.size() + (books.size() == 1 ? ' edition' : ' editions')}"></span>
+      </div>
+      <p class="empty" th:if="${books.isEmpty()}">No editions match your search.</p>
+      <article class="table-scroll" th:unless="${books.isEmpty()}" aria-label="Catalogue results">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Title and author</th>
+              <th scope="col" class="catalogue-wide">Publisher</th>
+              <th scope="col" class="catalogue-wide">Edition</th>
+              <th scope="col">Price (PKR)</th>
+              <th scope="col">Available</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="b : ${books}">
+              <td>
+                <strong th:text="${b.title}"></strong>
+                <small th:text="${b.author}"></small>
+                <small class="catalogue-compact">
+                  <span th:text="${b.publisher}"></span>
+                  <span th:unless="${b.edition_label.isEmpty()}"> · <span th:text="${b.edition_label}"></span></span>
+                </small>
+              </td>
+              <td class="catalogue-wide" th:text="${b.publisher}"></td>
+              <td class="catalogue-wide" th:text="${b.edition_label == '' ? '—' : b.edition_label}"></td>
+              <td class="numeric" th:text="${b.price}"></td>
+              <td><span class="stock" th:classappend="${b.stock == 0 ? 'out-of-stock' : ''}" th:text="${b.stock}"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

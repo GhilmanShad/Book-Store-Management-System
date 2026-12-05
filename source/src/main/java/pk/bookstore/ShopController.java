@@ -9,7 +9,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 public class ShopController {
@@ -30,12 +32,21 @@ public class ShopController {
     }
     @GetMapping("/owner")
     String desk(Model m) {
-        m.addAttribute("books",db.queryForList("SELECT * FROM edition ORDER BY title,edition_label"));
+        var books = db.queryForList("SELECT * FROM edition ORDER BY title,edition_label");
+        var orders = db.queryForList("SELECT p.*,e.title,e.edition_label,s.name FROM purchase_order p JOIN edition e ON e.id=p.edition_id JOIN supplier s ON s.id=p.supplier_id ORDER BY p.id DESC");
+        var sales = db.queryForList("SELECT s.*,e.title,e.edition_label FROM sale s JOIN edition e ON e.id=s.edition_id ORDER BY s.id DESC");
+        long copiesInStock = books.stream().mapToLong(book -> ((Number) book.get("stock")).longValue()).sum();
+        long openOrders = orders.stream().filter(order ->
+            ((Number) order.get("ordered")).intValue() > ((Number) order.get("received")).intValue()).count();
+        m.addAttribute("books", books);
+        m.addAttribute("orders", orders);
+        m.addAttribute("sales", sales);
+        m.addAttribute("recentSales", sales.stream().limit(4).toList());
+        m.addAttribute("copiesInStock", copiesInStock);
+        m.addAttribute("openOrders", openOrders);
         m.addAttribute("staff",db.queryForList("SELECT id,username,full_name FROM staff WHERE role='EMPLOYEE' ORDER BY full_name"));
         m.addAttribute("suppliers",db.queryForList("SELECT * FROM supplier ORDER BY name"));
         m.addAttribute("offers",db.queryForList("SELECT s.name,e.title,e.edition_label FROM supplier_edition x JOIN supplier s ON s.id=x.supplier_id JOIN edition e ON e.id=x.edition_id ORDER BY s.name,e.title,e.edition_label"));
-        m.addAttribute("orders",db.queryForList("SELECT p.*,e.title,e.edition_label,s.name FROM purchase_order p JOIN edition e ON e.id=p.edition_id JOIN supplier s ON s.id=p.supplier_id ORDER BY p.id DESC"));
-        m.addAttribute("sales",db.queryForList("SELECT s.*,e.title,e.edition_label FROM sale s JOIN edition e ON e.id=s.edition_id ORDER BY s.id DESC"));
         m.addAttribute("returns",db.queryForList("SELECT r.*,e.title FROM customer_return r JOIN sale s ON s.id=r.sale_id JOIN edition e ON e.id=s.edition_id ORDER BY r.id DESC"));
         m.addAttribute("receipts",db.queryForList("SELECT * FROM receipt ORDER BY id DESC"));
         return "owner";
@@ -102,10 +113,18 @@ public class ShopController {
         inventory.receive(order,quantity,token); return "redirect:/owner#purchasing";
     }
     @ExceptionHandler({IllegalArgumentException.class,DataIntegrityViolationException.class,EmptyResultDataAccessException.class})
-    String error(RuntimeException exception, RedirectAttributes flash) {
+    String error(RuntimeException exception, RedirectAttributes flash, HttpServletRequest request) {
         log.warn("Bookstore operation rejected ({})", exception.getClass().getSimpleName());
         flash.addFlashAttribute("error",exception instanceof IllegalArgumentException ? exception.getMessage()
             : "That entry already exists, was already submitted, or refers to an unavailable record.");
-        return "redirect:/owner";
+        var route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        var section = switch (String.valueOf(route)) {
+            case "/owner/sell", "/owner/return" -> "#sales";
+            case "/owner/supplier", "/owner/supply", "/owner/order", "/owner/receive" -> "#purchasing";
+            case "/owner/book", "/owner/edit" -> "#catalogue";
+            case "/owner/staff", "/owner/staff/update", "/owner/staff/remove" -> "#staff";
+            default -> "";
+        };
+        return "redirect:/owner" + section;
     }
 }

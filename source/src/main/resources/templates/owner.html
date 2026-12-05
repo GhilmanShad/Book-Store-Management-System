@@ -1,22 +1,374 @@
-<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner desk</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><strong>Bookstore</strong><a href="/">Catalogue</a><form th:action="@{/logout}" method="post"><button>Sign out</button></form></header><main><h1>Owner desk</h1><nav><a href="#sales">Sales and returns</a><a href="#purchasing">Purchasing</a><a href="#catalogue">Catalogue</a><a href="#staff">Employees</a></nav><p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
-<section id="sales"><h2>Sales and returns</h2>
-<h3>Record an in-store sale</h3><form class="line" th:action="@{/owner/sell}" method="post"><input type="hidden" name="token" th:value="${@formKeys.next()}"><label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label><label>Copies<input name="quantity" type="number" required min="1" step="1"></label><button>Record sale</button></form><h3>Sales history</h3>
-<article><table><thead><tr><th>Sale</th><th>Date</th><th>Book</th><th>Sold</th><th>Unit price (PKR)</th><th>Returned</th><th>Action</th></tr></thead><tbody><tr th:each="r : ${sales}"><td th:text="${r.id}"></td><td th:text="${r.sold_on}"></td><td th:text="${r.title + ' ' + r.edition_label}"></td><td th:text="${r.quantity}"></td><td th:text="${r.unit_price}"></td><td th:text="${r.returned}"></td><td><details><summary>Return copies</summary><form class="line" th:action="@{/owner/return}" method="post"><input type="hidden" name="token" th:value="${@formKeys.next()}"><input type="hidden" name="sale" th:value="${r.id}"><label>Copies<input name="quantity" type="number" required min="1" step="1"></label><button>Accept return</button></form></details></td></tr></tbody></table></article>
-<h3>Returns history</h3>
-<article><table><thead><tr><th>Sale</th><th>Return date</th><th>Book</th><th>Copies</th></tr></thead><tbody><tr th:each="r : ${returns}"><td th:text="${r.sale_id}"></td><td th:text="${r.returned_on}"></td><td th:text="${r.title}"></td><td th:text="${r.quantity}"></td></tr></tbody></table></article>
-</section>
-<section id="purchasing"><h2>Suppliers and purchase orders</h2>
-<form class="line" th:action="@{/owner/supplier}" method="post"><label>Supplier name<input name="name" type="text" required></label><button>Add supplier</button></form><details><summary>Editions available from suppliers</summary><form class="line" th:action="@{/owner/supply}" method="post"><label>Supplier<select required name="supplier"><option value="">Choose…</option><option th:each="r : ${suppliers}" th:value="${r.id}" th:text="${r.name}"></option></select></label><label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label><button>Link supplier and edition</button></form><article><table><thead><tr><th>Supplier</th><th>Title</th><th>Edition</th></tr></thead><tbody><tr th:each="r : ${offers}"><td th:text="${r.name}"></td><td th:text="${r.title}"></td><td th:text="${r.edition_label}"></td></tr></tbody></table></article></details><form class="line" th:action="@{/owner/order}" method="post"><input type="hidden" name="token" th:value="${@formKeys.next()}"><label>Supplier<select required name="supplier"><option value="">Choose…</option><option th:each="r : ${suppliers}" th:value="${r.id}" th:text="${r.name}"></option></select></label><label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label><label>Copies<input name="quantity" type="number" required min="1" step="1"></label><button>Place order</button></form>
-<article><table><thead><tr><th>Order</th><th>Supplier</th><th>Book</th><th>Date</th><th>Ordered</th><th>Received</th><th>Pending</th><th>Action</th></tr></thead><tbody><tr th:each="r : ${orders}"><td th:text="${r.id}"></td><td th:text="${r.name}"></td><td th:text="${r.title + ' ' + r.edition_label}"></td><td th:text="${r.placed_on}"></td><td th:text="${r.ordered}"></td><td th:text="${r.received}"></td><td th:text="${r.ordered - r.received}"></td><td><details th:if="${r.received lt r.ordered}"><summary>Receive copies</summary><form class="line" th:action="@{/owner/receive}" method="post"><input type="hidden" name="token" th:value="${@formKeys.next()}"><input type="hidden" name="order" th:value="${r.id}"><label>Copies<input name="quantity" type="number" required min="1" step="1"></label><button>Confirm receipt</button></form></details></td></tr></tbody></table></article>
-<h3>Supplier receipts</h3>
-<article><table><thead><tr><th>Order</th><th>Date</th><th>Copies received</th></tr></thead><tbody><tr th:each="r : ${receipts}"><td th:text="${r.order_id}"></td><td th:text="${r.received_on}"></td><td th:text="${r.quantity}"></td></tr></tbody></table></article>
-</section>
-<section id="catalogue"><h2>Manage editions</h2>
-<details><summary>Add an edition</summary><form class="line" th:action="@{/owner/book}" method="post"><label>Title<input name="title" type="text" required maxlength="200"></label><label>Author<input name="author" type="text" required maxlength="160"></label><label>Publisher<input name="publisher" type="text" required maxlength="160"></label><label>Edition (if known)<input name="edition" type="text" maxlength="80"></label><label>Price in PKR<input name="price" type="number" required min="0" step="0.01"></label><label>Opening stock<input name="opening" type="number" required min="0" value="0"></label><button>Add edition</button></form></details>
-<article><table><thead><tr><th>Title</th><th>Author</th><th>Edition</th><th>Price (PKR)</th><th>Stock</th><th>Action</th></tr></thead><tbody><tr th:each="r : ${books}"><td th:text="${r.title}"></td><td th:text="${r.author}"></td><td th:text="${r.edition_label}"></td><td th:text="${r.price}"></td><td th:text="${r.stock}"></td><td><details><summary>Edit edition</summary><form class="line" th:action="@{/owner/edit}" method="post"><input type="hidden" name="id" th:value="${r.id}"><label>Title<input name="title" type="text" required maxlength="200" th:value="${r.title}"></label><label>Author<input name="author" type="text" required maxlength="160" th:value="${r.author}"></label><label>Publisher<input name="publisher" type="text" required maxlength="160" th:value="${r.publisher}"></label><label>Edition (if known)<input name="edition" type="text" maxlength="80" th:value="${r.edition_label}"></label><label>Price in PKR<input name="price" type="number" required min="0" step="0.01" th:value="${r.price}"></label><button>Save edition</button></form></details></td></tr></tbody></table></article>
-</section>
-<section id="staff"><h2>Employees</h2>
-<form class="line" th:action="@{/owner/staff}" method="post"><label>Employee name<input name="name" type="text" required></label><label>Login name<input name="username" type="text" required pattern="[a-z0-9._\-]{2,60}"></label><label>Initial password<input name="password" type="password" required minlength="12" autocomplete="new-password"></label><button>Create account</button></form>
-<article><table><thead><tr><th>Name</th><th>Login</th><th>Action</th></tr></thead><tbody><tr th:each="r : ${staff}"><td th:text="${r.full_name}"></td><td th:text="${r.username}"></td><td><details><summary>Manage account</summary><form class="line" th:action="@{/owner/staff/update}" method="post"><input type="hidden" name="id" th:value="${r.id}"><label>Employee name<input name="name" type="text" required th:value="${r.full_name}"></label><button>Save name</button></form><details><summary>Delete account</summary><form class="line" th:action="@{/owner/staff/remove}" method="post"><input type="hidden" name="id" th:value="${r.id}"><button>Confirm permanent deletion</button></form></details></details></td></tr></tbody></table></article>
-</section></main></body></html>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner desk | Bookstore</title>
+  <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
+  <script defer th:src="@{/dashboard.js}" src="/dashboard.js"></script>
+</head>
+<body class="desk">
+  <a class="skip-link" href="#workspace-content">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" th:href="@{/owner}" href="/owner"><span class="book-mark" aria-hidden="true"></span> Bookstore</a>
+    <nav class="workspace-nav" aria-label="Owner workspaces">
+      <a href="#overview"><span class="nav-icon" aria-hidden="true">▦</span> Overview</a>
+      <a href="#sales"><span class="nav-icon" aria-hidden="true">↔</span> Sales &amp; returns</a>
+      <a href="#purchasing"><span class="nav-icon" aria-hidden="true">□</span> Purchasing</a>
+      <a href="#catalogue"><span class="nav-icon" aria-hidden="true">▤</span> Catalogue</a>
+      <a href="#staff"><span class="nav-icon" aria-hidden="true">♙</span> Employees</a>
+    </nav>
+    <form class="sidebar-logout" th:action="@{/logout}" method="post">
+      <button class="sidebar-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
+    </form>
+  </aside>
+
+  <main id="workspace-content" class="desk-main" tabindex="-1">
+    <header class="topbar">
+      <span>Owner desk</span>
+      <a class="button secondary" th:href="@{/}" href="/">View catalogue <span aria-hidden="true">↗</span></a>
+    </header>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+    <section class="workspace" id="overview" aria-labelledby="overview-heading">
+      <div class="hero dashboard-hero">
+        <div class="hero-content">
+          <h1 id="overview-heading" tabindex="-1">Store overview</h1>
+          <p>See what’s in stock and manage your daily bookstore operations.</p>
+          <a class="button" href="#sales">Record a sale <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+
+      <dl class="stats" aria-label="Bookstore totals">
+        <div><dt>Catalogue editions</dt><dd th:text="${books.size()}"></dd></div>
+        <div><dt>Copies in stock</dt><dd th:text="${copiesInStock}"></dd></div>
+        <div><dt>Sales recorded</dt><dd th:text="${sales.size()}"></dd></div>
+        <div><dt>Open purchase orders</dt><dd th:text="${openOrders}"></dd></div>
+      </dl>
+
+      <div class="overview-columns">
+        <section class="overview-card" aria-labelledby="recent-heading">
+          <div class="card-heading">
+            <h2 id="recent-heading">Recent sales</h2>
+            <a href="#sales">Sales history <span aria-hidden="true">→</span></a>
+          </div>
+          <p class="empty" th:if="${recentSales.isEmpty()}">No sales recorded yet.</p>
+          <ul class="recent-list" th:unless="${recentSales.isEmpty()}">
+            <li th:each="sale : ${recentSales}">
+              <div>
+                <strong th:text="${sale.title}"></strong>
+                <small th:text="${'#' + sale.id + ' · ' + sale.sold_on}"></small>
+              </div>
+              <span th:text="${sale.quantity + (sale.quantity == 1 ? ' copy' : ' copies')}"></span>
+            </li>
+          </ul>
+        </section>
+        <section class="overview-card" aria-labelledby="operations-heading">
+          <div class="card-heading"><h2 id="operations-heading">Quick actions</h2></div>
+          <div class="quick-links">
+            <a href="#sales"><span>Process a return</span><span aria-hidden="true">→</span></a>
+            <a href="#purchasing"><span>Order or receive stock</span><span aria-hidden="true">→</span></a>
+            <a href="#catalogue"><span>Manage editions</span><span aria-hidden="true">→</span></a>
+            <a href="#staff"><span>Manage employees</span><span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="workspace" id="sales" aria-labelledby="sales-heading">
+      <h2 class="workspace-title" id="sales-heading" tabindex="-1">Sales and returns</h2>
+      <div class="operation-card">
+        <h3>Record an in-store sale</h3>
+        <form class="line" th:action="@{/owner/sell}" method="post">
+          <input type="hidden" name="token" th:value="${@formKeys.next()}">
+          <label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label>
+          <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
+          <button>Record sale</button>
+        </form>
+      </div>
+      <h3>Sales history</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Sale</th>
+              <th>Date</th>
+              <th>Book</th>
+              <th>Sold</th>
+              <th>Unit price (PKR)</th>
+              <th>Returned</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${sales.isEmpty()}">
+              <td class="empty" colspan="7">No sales recorded yet.</td>
+            </tr>
+            <tr th:each="r : ${sales}">
+              <td th:text="${r.id}"></td>
+              <td th:text="${r.sold_on}"></td>
+              <td th:text="${r.title + ' ' + r.edition_label}"></td>
+              <td th:text="${r.quantity}"></td>
+              <td th:text="${r.unit_price}"></td>
+              <td th:text="${r.returned}"></td>
+              <td>
+                <details>
+                  <summary>Return copies</summary>
+                  <form class="line" th:action="@{/owner/return}" method="post">
+                    <input type="hidden" name="token" th:value="${@formKeys.next()}">
+                    <input type="hidden" name="sale" th:value="${r.id}">
+                    <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
+                    <button>Accept return</button>
+                  </form>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+      <h3>Returns history</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Sale</th>
+              <th>Return date</th>
+              <th>Book</th>
+              <th>Copies</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${returns.isEmpty()}">
+              <td class="empty" colspan="4">No returns recorded yet.</td>
+            </tr>
+            <tr th:each="r : ${returns}">
+              <td th:text="${r.sale_id}"></td>
+              <td th:text="${r.returned_on}"></td>
+              <td th:text="${r.title}"></td>
+              <td th:text="${r.quantity}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+    <section class="workspace" id="purchasing" aria-labelledby="purchasing-heading">
+      <h2 class="workspace-title" id="purchasing-heading" tabindex="-1">Suppliers and purchase orders</h2>
+      <div class="operation-card">
+        <h3>Add a supplier</h3>
+        <form class="line" th:action="@{/owner/supplier}" method="post">
+          <label>Supplier name<input name="name" type="text" required></label>
+          <button>Add supplier</button>
+        </form>
+      </div>
+      <details class="operation-card">
+        <summary>Editions available from suppliers</summary>
+        <form class="line" th:action="@{/owner/supply}" method="post">
+          <label>Supplier<select required name="supplier"><option value="">Choose…</option><option th:each="r : ${suppliers}" th:value="${r.id}" th:text="${r.name}"></option></select></label>
+          <label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label>
+          <button>Link supplier and edition</button>
+        </form>
+        <article>
+          <table>
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Title</th>
+                <th>Edition</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${offers.isEmpty()}">
+                <td class="empty" colspan="3">No supplier editions linked yet.</td>
+              </tr>
+              <tr th:each="r : ${offers}">
+                <td th:text="${r.name}"></td>
+                <td th:text="${r.title}"></td>
+                <td th:text="${r.edition_label}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+      </details>
+      <div class="operation-card">
+        <h3>Place a purchase order</h3>
+        <form class="line" th:action="@{/owner/order}" method="post">
+          <input type="hidden" name="token" th:value="${@formKeys.next()}">
+          <label>Supplier<select required name="supplier"><option value="">Choose…</option><option th:each="r : ${suppliers}" th:value="${r.id}" th:text="${r.name}"></option></select></label>
+          <label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label>
+          <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
+          <button>Place order</button>
+        </form>
+      </div>
+      <h3>Purchase orders</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Supplier</th>
+              <th>Book</th>
+              <th>Date</th>
+              <th>Ordered</th>
+              <th>Received</th>
+              <th>Pending</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${orders.isEmpty()}">
+              <td class="empty" colspan="8">No purchase orders placed yet.</td>
+            </tr>
+            <tr th:each="r : ${orders}">
+              <td th:text="${r.id}"></td>
+              <td th:text="${r.name}"></td>
+              <td th:text="${r.title + ' ' + r.edition_label}"></td>
+              <td th:text="${r.placed_on}"></td>
+              <td th:text="${r.ordered}"></td>
+              <td th:text="${r.received}"></td>
+              <td th:text="${r.ordered - r.received}"></td>
+              <td>
+                <details th:if="${r.received lt r.ordered}">
+                  <summary>Receive copies</summary>
+                  <form class="line" th:action="@{/owner/receive}" method="post">
+                    <input type="hidden" name="token" th:value="${@formKeys.next()}">
+                    <input type="hidden" name="order" th:value="${r.id}">
+                    <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
+                    <button>Confirm receipt</button>
+                  </form>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+      <h3>Supplier receipts</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Date</th>
+              <th>Copies received</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${receipts.isEmpty()}">
+              <td class="empty" colspan="3">No supplier receipts recorded yet.</td>
+            </tr>
+            <tr th:each="r : ${receipts}">
+              <td th:text="${r.order_id}"></td>
+              <td th:text="${r.received_on}"></td>
+              <td th:text="${r.quantity}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+    <section class="workspace" id="catalogue" aria-labelledby="catalogue-heading">
+      <h2 class="workspace-title" id="catalogue-heading" tabindex="-1">Manage editions</h2>
+      <details class="operation-card">
+        <summary>Add an edition</summary>
+        <form class="line" th:action="@{/owner/book}" method="post">
+          <label>Title<input name="title" type="text" required maxlength="200"></label>
+          <label>Author<input name="author" type="text" required maxlength="160"></label>
+          <label>Publisher<input name="publisher" type="text" required maxlength="160"></label>
+          <label>Edition (if known)<input name="edition" type="text" maxlength="80"></label>
+          <label>Price in PKR<input name="price" type="number" required min="0" step="0.01"></label>
+          <label>Opening stock<input name="opening" type="number" required min="0" value="0"></label>
+          <button>Add edition</button>
+        </form>
+      </details>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Edition</th>
+              <th>Price (PKR)</th>
+              <th>Stock</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${books.isEmpty()}">
+              <td class="empty" colspan="6">No editions in the catalogue yet.</td>
+            </tr>
+            <tr th:each="r : ${books}">
+              <td th:text="${r.title}"></td>
+              <td th:text="${r.author}"></td>
+              <td th:text="${r.edition_label}"></td>
+              <td th:text="${r.price}"></td>
+              <td th:text="${r.stock}"></td>
+              <td>
+                <details>
+                  <summary>Edit edition</summary>
+                  <form class="line" th:action="@{/owner/edit}" method="post">
+                    <input type="hidden" name="id" th:value="${r.id}">
+                    <label>Title<input name="title" type="text" required maxlength="200" th:value="${r.title}"></label>
+                    <label>Author<input name="author" type="text" required maxlength="160" th:value="${r.author}"></label>
+                    <label>Publisher<input name="publisher" type="text" required maxlength="160" th:value="${r.publisher}"></label>
+                    <label>Edition (if known)<input name="edition" type="text" maxlength="80" th:value="${r.edition_label}"></label>
+                    <label>Price in PKR<input name="price" type="number" required min="0" step="0.01" th:value="${r.price}"></label>
+                    <button>Save edition</button>
+                  </form>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+    <section class="workspace" id="staff" aria-labelledby="staff-heading">
+      <h2 class="workspace-title" id="staff-heading" tabindex="-1">Employees</h2>
+      <div class="operation-card">
+        <h3>Create an employee account</h3>
+        <form class="line" th:action="@{/owner/staff}" method="post">
+          <label>Employee name<input name="name" type="text" required></label>
+          <label>Login name<input name="username" type="text" required pattern="[a-z0-9._\-]{2,60}"></label>
+          <label>Initial password<input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
+          <button>Create account</button>
+        </form>
+      </div>
+      <h3>Employee accounts</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Login</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${staff.isEmpty()}">
+              <td class="empty" colspan="3">No employee accounts yet.</td>
+            </tr>
+            <tr th:each="r : ${staff}">
+              <td th:text="${r.full_name}"></td>
+              <td th:text="${r.username}"></td>
+              <td>
+                <details>
+                  <summary>Manage account</summary>
+                  <form class="line" th:action="@{/owner/staff/update}" method="post">
+                    <input type="hidden" name="id" th:value="${r.id}">
+                    <label>Employee name<input name="name" type="text" required th:value="${r.full_name}"></label>
+                    <button>Save name</button>
+                  </form>
+                  <details>
+                    <summary>Delete account</summary>
+                    <form class="line" th:action="@{/owner/staff/remove}" method="post">
+                      <input type="hidden" name="id" th:value="${r.id}">
+                      <button class="danger">Confirm permanent deletion</button>
+                    </form>
+                  </details>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
