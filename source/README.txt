@@ -1,0 +1,22 @@
+Bookstore Inventory and Staff Management System | Development build 0.1.0
+
+Ubuntu quick start (JDK 17 and an internet connection for the first build)
+  cd Bookstore/source
+  java -version
+  chmod +x mvnw
+  read -rsp "Choose the initial owner password (at least 12 characters): " BOOKSTORE_OWNER_PASSWORD
+  echo
+  export BOOKSTORE_OWNER_PASSWORD
+  ./mvnw test
+  ./mvnw spring-boot:run
+
+Open http://localhost:8080. Login name: owner. Password: the one supplied at first launch.
+Open Owner desk > Employees to create an employee demo login. Sign in using a second browser or private window to try read-only access. There are no shared default passwords. Existing owner credentials are kept across restarts. Set BOOKSTORE_DB_PASSWORD before the first launch if you want a nonempty embedded database password and reuse its value on later launches.
+
+Use Ctrl+C to stop the local server. Run again from the same source directory to reopen the same data/bookstore.mv.db. Maven or the wrapper requires access to Maven Central. Maven packaging produces target/bookstore-0.1.0.jar.
+
+Features: title/author search, per-edition prices and stock, staff management, sales, linked returns, suppliers, manual ordering, and partial receiving. One transaction form handles one edition. Dates use Asia/Karachi. Owner entries record in-store transactions at the current shop date. Sale and supplier receipt histories are separate. Sample prices and opening quantities are demonstration values.
+
+Source and tests: source/src. Seed sources: database/README.md. Deployment and backup: deployment/README.md. Course notes: report/. Team members and contributions await confirmation.
+
+Verification performed for this package: 15 Java rule checks and three SQLite-based checks of the inventory SQL. The Spring/H2 integration suite is supplied for ./mvnw test. See tests/System-cases.md for interactive checks; those outcomes need to be recorded when executed.

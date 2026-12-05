@@ -1,0 +1,66 @@
+package pk.bookstore;
+
+import java.io.IOException;
+import java.util.List;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.beans.factory.annotation.Value;
+
+@Configuration
+class Access {
+    static class Account extends User {
+        final long id;
+        Account(long id, String name, String hash, String role) {
+            super(name, hash, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+            this.id = id;
+        }
+    }
+    @Bean BCryptPasswordEncoder passwords() { return new BCryptPasswordEncoder(); }
+    @Bean UserDetailsService users(JdbcTemplate db) {
+        return name -> db.query("SELECT * FROM staff WHERE username=?", (r,i) ->
+            new Account(r.getLong("id"), r.getString("username"), r.getString("password_hash"), r.getString("role")), name)
+            .stream().findFirst().orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
+    }
+    @Bean SecurityFilterChain security(HttpSecurity http, JdbcTemplate db) throws Exception {
+        http.authorizeHttpRequests(a -> a.requestMatchers("/style.css","/error").permitAll()
+            .requestMatchers("/owner","/owner/**").hasRole("OWNER").anyRequest().authenticated())
+            .formLogin(f -> f.defaultSuccessUrl("/", true)).logout(l -> l.logoutSuccessUrl("/login?logout"));
+        http.addFilterBefore(new OncePerRequestFilter() {
+            protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+                throws ServletException, IOException {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.getPrincipal() instanceof Account a &&
+                    db.queryForObject("SELECT COUNT(*) FROM staff WHERE id=?", Integer.class, a.id) == 0) {
+                    req.getSession().invalidate();
+                    SecurityContextHolder.clearContext();
+                    res.sendRedirect(req.getContextPath()+"/login");
+                    return;
+                }
+                chain.doFilter(req,res);
+            }
+        }, AuthorizationFilter.class);
+        return http.build();
+    }
+    @Bean ApplicationRunner owner(JdbcTemplate db, BCryptPasswordEncoder encoder,
+        @Value("${BOOKSTORE_OWNER_PASSWORD:}") String password) {
+        return args -> {
+            if (db.queryForObject("SELECT COUNT(*) FROM staff WHERE role='OWNER'", Integer.class) == 0) {
+                if (password.length()<12 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
+                    throw new IllegalStateException("Set BOOKSTORE_OWNER_PASSWORD (12 or more characters, at most 72 UTF-8 bytes) for first launch.");
+                db.update("INSERT INTO staff(username,full_name,password_hash,role) VALUES(?,?,?,'OWNER')",
+                    "owner","Store owner",encoder.encode(password));
+            }
+        };
+    }
+}

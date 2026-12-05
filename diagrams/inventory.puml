@@ -1,0 +1,18 @@
+@startuml
+actor Owner
+participant ShopController
+participant Inventory
+database H2
+Owner -> ShopController: Confirm received copies
+ShopController -> Inventory: receive(order, quantity, token)
+Inventory -> H2: Begin transaction and claim token
+Inventory -> H2: Update received if sufficient quantity pending
+alt Valid receipt
+ Inventory -> H2: Insert dated receipt and increase edition stock
+ Inventory -> H2: Commit
+ ShopController --> Owner: Updated quantity and order balance
+else Duplicate or invalid quantity
+ Inventory -> H2: Roll back
+ ShopController --> Owner: Validation message
+end
+@enduml

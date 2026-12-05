@@ -1,0 +1,25 @@
+@startuml
+class Staff {
+ username
+ fullName
+ role
+}
+class Edition {
+ title
+ author
+ publisher
+ editionLabel
+ price
+ stock
+}
+class Supplier
+class PurchaseOrder
+class Receipt
+class Sale
+class CustomerReturn
+Supplier "1" -- "*" PurchaseOrder
+Edition "1" -- "*" PurchaseOrder
+PurchaseOrder "1" -- "*" Receipt
+Edition "1" -- "*" Sale
+Sale "1" -- "*" CustomerReturn
+@enduml
