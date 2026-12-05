@@ -5,6 +5,10 @@ import java.time.LocalDate;
 
 public final class Rules {
     private Rules() {}
+    public static boolean validPassword(String password) {
+        return password != null && password.length() >= 12
+            && password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
     public static void quantity(int amount) {
         if (amount < 1) throw new IllegalArgumentException("Enter a positive quantity.");
     }

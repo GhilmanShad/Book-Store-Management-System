@@ -56,7 +56,7 @@ class Access {
         @Value("${BOOKSTORE_OWNER_PASSWORD:}") String password) {
         return args -> {
             if (db.queryForObject("SELECT COUNT(*) FROM staff WHERE role='OWNER'", Integer.class) == 0) {
-                if (password.length()<12 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
+                if (!Rules.validPassword(password))
                     throw new IllegalStateException("Set BOOKSTORE_OWNER_PASSWORD (12 or more characters, at most 72 UTF-8 bytes) for first launch.");
                 db.update("INSERT INTO staff(username,full_name,password_hash,role) VALUES(?,?,?,'OWNER')",
                     "owner","Store owner",encoder.encode(password));

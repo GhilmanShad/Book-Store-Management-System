@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class ShopController {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(ShopController.class);
     private final JdbcTemplate db;
     private final Inventory inventory;
     private final BCryptPasswordEncoder passwords;
@@ -57,7 +58,7 @@ public class ShopController {
     }
     @PostMapping("/owner/staff")
     String staff(@RequestParam String username,@RequestParam String name,@RequestParam String password) {
-        if(!username.matches("[a-z0-9._-]{2,60}") || password.length()<12 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
+        if(!username.matches("[a-z0-9._-]{2,60}") || !Rules.validPassword(password))
             throw new IllegalArgumentException("Use a 2–60 character lowercase login and a password of 12 or more characters (maximum 72 bytes).");
         db.update("INSERT INTO staff(username,full_name,password_hash,role) VALUES(?,?,?,'EMPLOYEE')",
             username,Rules.text(name,120),passwords.encode(password));
@@ -96,6 +97,7 @@ public class ShopController {
     }
     @ExceptionHandler({IllegalArgumentException.class,DataIntegrityViolationException.class,EmptyResultDataAccessException.class})
     String error(RuntimeException exception, RedirectAttributes flash) {
+        log.warn("Bookstore operation rejected ({})", exception.getClass().getSimpleName());
         flash.addFlashAttribute("error",exception instanceof IllegalArgumentException ? exception.getMessage()
             : "That entry already exists, was already submitted, or refers to an unavailable record.");
         return "redirect:/owner";

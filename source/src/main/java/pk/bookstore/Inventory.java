@@ -27,10 +27,11 @@ public class Inventory {
     public void acceptReturn(long sale, int quantity, UUID token) {
         begin(token,quantity);
         var record=db.queryForMap("SELECT edition_id,sold_on FROM sale WHERE id=? FOR UPDATE",sale);
-        Rules.returnDate(((java.sql.Date)record.get("sold_on")).toLocalDate(),today());
+        LocalDate returnDay = today();
+        Rules.returnDate(((java.sql.Date)record.get("sold_on")).toLocalDate(),returnDay);
         if (db.update("UPDATE sale SET returned=returned+? WHERE id=? AND quantity-returned>=?",quantity,sale,quantity)!=1)
             throw new IllegalArgumentException("Return exceeds the copies remaining on this sale.");
-        db.update("INSERT INTO customer_return(sale_id,returned_on,quantity) VALUES(?,?,?)",sale,today(),quantity);
+        db.update("INSERT INTO customer_return(sale_id,returned_on,quantity) VALUES(?,?,?)",sale,returnDay,quantity);
         db.update("UPDATE edition SET stock=stock+? WHERE id=?",quantity,record.get("edition_id"));
     }
     public void order(long supplier,long edition,int quantity,UUID token) {
