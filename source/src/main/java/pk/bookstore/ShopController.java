@@ -33,6 +33,7 @@ public class ShopController {
         m.addAttribute("books",db.queryForList("SELECT * FROM edition ORDER BY title,edition_label"));
         m.addAttribute("staff",db.queryForList("SELECT id,username,full_name FROM staff WHERE role='EMPLOYEE' ORDER BY full_name"));
         m.addAttribute("suppliers",db.queryForList("SELECT * FROM supplier ORDER BY name"));
+        m.addAttribute("offers",db.queryForList("SELECT s.name,e.title,e.edition_label FROM supplier_edition x JOIN supplier s ON s.id=x.supplier_id JOIN edition e ON e.id=x.edition_id ORDER BY s.name,e.title,e.edition_label"));
         m.addAttribute("orders",db.queryForList("SELECT p.*,e.title,e.edition_label,s.name FROM purchase_order p JOIN edition e ON e.id=p.edition_id JOIN supplier s ON s.id=p.supplier_id ORDER BY p.id DESC"));
         m.addAttribute("sales",db.queryForList("SELECT s.*,e.title,e.edition_label FROM sale s JOIN edition e ON e.id=s.edition_id ORDER BY s.id DESC"));
         m.addAttribute("returns",db.queryForList("SELECT r.*,e.title FROM customer_return r JOIN sale s ON s.id=r.sale_id JOIN edition e ON e.id=s.edition_id ORDER BY r.id DESC"));
@@ -77,6 +78,11 @@ public class ShopController {
     @PostMapping("/owner/supplier")
     String supplier(@RequestParam String name) {
         db.update("INSERT INTO supplier(name) VALUES(?)",Rules.text(name,160));
+        return "redirect:/owner#purchasing";
+    }
+    @PostMapping("/owner/supply")
+    String listSupply(@RequestParam long supplier,@RequestParam long edition) {
+        inventory.listSupply(supplier,edition);
         return "redirect:/owner#purchasing";
     }
     @PostMapping("/owner/sell")

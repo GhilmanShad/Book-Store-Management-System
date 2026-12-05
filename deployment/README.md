@@ -1,8 +1,8 @@
 # Deploy and recover
 From the Bookstore directory, with Docker installed and BOOKSTORE_OWNER_PASSWORD exported:
 ```sh
-docker build -f deployment/Dockerfile -t bookstore:0.1 .
-docker run --name bookstore -p 127.0.0.1:8080:8080 -e BOOKSTORE_OWNER_PASSWORD -v bookstore-data:/app/data bookstore:0.1
+docker build -f deployment/Dockerfile -t bookstore:0.2.0 .
+docker run --name bookstore -p 127.0.0.1:8080:8080 -e BOOKSTORE_OWNER_PASSWORD -v bookstore-data:/app/data bookstore:0.2.0
 ```
 Keep one instance and attach a persistent volume. Configure HTTPS through the hosting platform before enabling external access. The local browser address is http://localhost:8080. A public URL must be recorded after an actual deployment.
 

@@ -62,7 +62,11 @@ class BookstoreTest {
     @Test void partialDeliveries() {
         db.update("INSERT INTO supplier(name) VALUES('Integration supplier')");
         long supplier=db.queryForObject("SELECT id FROM supplier WHERE name='Integration supplier'",Long.class);
+        inventory.listSupply(supplier,edition);
+        inventory.listSupply(supplier,edition);
+        assertEquals(10,stock());
         inventory.order(supplier,edition,300,UUID.randomUUID());
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM supplier_edition WHERE supplier_id=? AND edition_id=?",Integer.class,supplier,edition));
         long order=db.queryForObject("SELECT id FROM purchase_order WHERE edition_id=?",Long.class,edition);
         assertEquals(10,stock());
         inventory.receive(order,120,UUID.randomUUID());
@@ -70,6 +74,32 @@ class BookstoreTest {
         assertThrows(IllegalArgumentException.class,()->inventory.receive(order,181,UUID.randomUUID()));
         inventory.receive(order,180,UUID.randomUUID());
         assertEquals(310,stock());
+    }
+    @Test void laterPriceChangePreservesAmountPaid() {
+        inventory.sell(edition,2,UUID.randomUUID());
+        db.update("UPDATE edition SET price=225.50 WHERE id=?",edition);
+        var paid=db.queryForObject("SELECT unit_price FROM sale WHERE id=?",java.math.BigDecimal.class,sale());
+        assertEquals(0,paid.compareTo(new java.math.BigDecimal("100.00")));
+    }
+    @Test void deletedLoginCannotRecoverAnOldSession() throws Exception {
+        String username="staff-" + UUID.randomUUID();
+        String password="employee-test-secret";
+        var owner=user("owner").roles("OWNER");
+        web.perform(post("/owner/staff").with(owner).with(csrf())
+            .param("username",username).param("name","Test reader").param("password",password))
+            .andExpect(status().is3xxRedirection());
+        var login=web.perform(post("/login").with(csrf()).param("username",username).param("password",password))
+            .andExpect(status().is3xxRedirection()).andReturn();
+        var session=(org.springframework.mock.web.MockHttpSession)login.getRequest().getSession(false);
+        assertNotNull(session);
+        web.perform(get("/").session(session)).andExpect(status().isOk());
+        Long id=db.queryForObject("SELECT id FROM staff WHERE username=?",Long.class,username);
+        web.perform(post("/owner/staff/remove").with(owner).with(csrf()).param("id",id.toString()))
+            .andExpect(status().is3xxRedirection());
+        web.perform(post("/owner/staff").with(owner).with(csrf())
+            .param("username",username).param("name","Replacement reader").param("password",password))
+            .andExpect(status().is3xxRedirection());
+        web.perform(get("/").session(session)).andExpect(redirectedUrl("/login"));
     }
     @Test void accessAndTemplateRendering() throws Exception {
         web.perform(get("/")).andExpect(status().is3xxRedirection());

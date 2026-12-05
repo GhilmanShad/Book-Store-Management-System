@@ -34,8 +34,12 @@ public class Inventory {
         db.update("INSERT INTO customer_return(sale_id,returned_on,quantity) VALUES(?,?,?)",sale,returnDay,quantity);
         db.update("UPDATE edition SET stock=stock+? WHERE id=?",quantity,record.get("edition_id"));
     }
+    public void listSupply(long supplier, long edition) {
+        db.update("MERGE INTO supplier_edition(supplier_id,edition_id) KEY(supplier_id,edition_id) VALUES(?,?)",supplier,edition);
+    }
     public void order(long supplier,long edition,int quantity,UUID token) {
         begin(token,quantity);
+        listSupply(supplier,edition);
         db.update("INSERT INTO purchase_order(supplier_id,edition_id,ordered,placed_on) VALUES(?,?,?,?)",
             supplier,edition,quantity,today());
     }
