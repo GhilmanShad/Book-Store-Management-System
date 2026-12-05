@@ -298,6 +298,24 @@ small { display: block; color: var(--muted); font-size: .84rem; }
 }
 .out-of-stock { background: #faf0ed; color: #873b3a; }
 
+.login-page { display: grid; place-items: center; padding: 1.2rem; }
+.login-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, .9fr);
+    width: min(100%, 850px);
+    min-height: 490px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 23px;
+    background: var(--paper);
+    box-shadow: 0 12px 65px #27173910;
+}
+.login-art { background: #efe9f5 url("images/bookshelf.webp") 72% center / cover no-repeat; }
+.login-content { align-self: center; padding: clamp(1.3rem, 5vw, 3rem); }
+.login-content h1 { margin: 1.4rem 0 1rem; font-size: 2.9rem; }
+.login-form { display: grid; gap: .85rem; }
+.login-form button { margin-top: .25rem; justify-content: space-between; }
+
 @media (max-width: 930px) {
     .desk { grid-template-columns: 182px minmax(0, 1fr); }
     .sidebar { padding-inline: .8rem; }
@@ -341,4 +359,6 @@ small { display: block; color: var(--muted); font-size: .84rem; }
     .site-header nav { order: 3; width: 100%; }
     .catalogue-main { margin-top: .8rem; }
     .catalogue-hero { min-height: 235px; }
+    .login-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .login-art { min-height: 132px; background-position: center 56%; }
 }

@@ -33,9 +33,10 @@ class Access {
             .stream().findFirst().orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
     }
     @Bean SecurityFilterChain security(HttpSecurity http, JdbcTemplate db) throws Exception {
-        http.authorizeHttpRequests(a -> a.requestMatchers("/style.css","/error").permitAll()
+        http.authorizeHttpRequests(a -> a.requestMatchers("/style.css", "/images/bookshelf.webp", "/error").permitAll()
             .requestMatchers("/owner","/owner/**").hasRole("OWNER").anyRequest().authenticated())
-            .formLogin(f -> f.defaultSuccessUrl("/", true)).logout(l -> l.logoutSuccessUrl("/login?logout"));
+            .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true).permitAll())
+            .logout(l -> l.logoutSuccessUrl("/login?logout"));
         http.addFilterBefore(new OncePerRequestFilter() {
             protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
                 throws ServletException, IOException {

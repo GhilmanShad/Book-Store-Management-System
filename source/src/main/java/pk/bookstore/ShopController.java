@@ -22,6 +22,10 @@ public class ShopController {
     public ShopController(JdbcTemplate db, Inventory inventory, BCryptPasswordEncoder passwords) {
         this.db=db; this.inventory=inventory; this.passwords=passwords;
     }
+    @GetMapping("/login")
+    String login() {
+        return "login";
+    }
     @GetMapping("/")
     String catalogue(@RequestParam(defaultValue="") String q, Model model, Principal principal) {
         String query=q.strip();
