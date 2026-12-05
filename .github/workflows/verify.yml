@@ -1,0 +1,20 @@
+name: Verify bookstore
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: source/pom.xml
+      - run: bash tests/verify-offline.sh
+      - run: cd source && ./mvnw -B verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maven-test-results
+          path: source/target/surefire-reports/

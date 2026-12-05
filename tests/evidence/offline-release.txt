@@ -1,0 +1,22 @@
+15 rule checks passed
+PASS empty
+PASS eleven ASCII
+PASS twelve ASCII
+PASS 72 ASCII bytes
+PASS 73 ASCII bytes
+PASS 72 UTF-8 bytes
+PASS 74 UTF-8 bytes
+test_partial_receipt (__main__.InventorySqlTest.test_partial_receipt) ... ok
+test_repeated_token (__main__.InventorySqlTest.test_repeated_token) ... ok
+test_sale_and_return (__main__.InventorySqlTest.test_sale_and_return) ... ok
+test_sale_write_failure_rolls_back_and_can_retry (__main__.InventorySqlTest.test_sale_write_failure_rolls_back_and_can_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+PASS supplier migration: two unique links, stock 12 and 405 pending copies preserved
+PASS archive round-trip (binary fixture)
+PASS existing backup is preserved
+PASS existing restore destination is preserved
+PASS truncated archive rejected

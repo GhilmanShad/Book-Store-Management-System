@@ -1,0 +1,16 @@
+[INFO] Scanning for projects...
+[INFO] Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-starter-parent/3.5.8/spring-boot-starter-parent-3.5.8.pom
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[FATAL] Non-resolvable parent POM for pk.bookstore:bookstore:0.1.0: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:3.5.8 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:3.5.8 from/to central (https://repo.maven.apache.org/maven2): repo.maven.apache.org: Temporary failure in name resolution and 'parent.relativePath' points at wrong local POM @ line 3, column 11
+ @ 
+[ERROR] The build could not read 1 project -> [Help 1]
+[ERROR]   
+[ERROR]   The project pk.bookstore:bookstore:0.1.0 (/workspace/scratch/523d940ff03a/work/Bookstore/source/pom.xml) has 1 error
+[ERROR]     Non-resolvable parent POM for pk.bookstore:bookstore:0.1.0: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:3.5.8 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:3.5.8 from/to central (https://repo.maven.apache.org/maven2): repo.maven.apache.org: Temporary failure in name resolution and 'parent.relativePath' points at wrong local POM @ line 3, column 11: Unknown host repo.maven.apache.org: Temporary failure in name resolution -> [Help 2]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException

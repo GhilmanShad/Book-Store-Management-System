@@ -52,6 +52,24 @@ class InventorySqlTest(unittest.TestCase):
         self.assertEqual(self.run_query("UPDATE purchase_order", 181, 1, 181).rowcount, 0)
         self.assertEqual(self.db.execute("SELECT ordered-received FROM purchase_order").fetchone()[0], 180)
 
+    def test_sale_write_failure_rolls_back_and_can_retry(self):
+        key = str(uuid4())
+        self.db.execute("CREATE TRIGGER fail_sale BEFORE INSERT ON sale BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+        self.db.commit()
+        def sell():
+            with self.db:
+                self.run_query("INSERT INTO posted_action", key)
+                self.assertEqual(self.run_query("UPDATE edition SET stock=stock-", 2, 1, 2).rowcount, 1)
+                self.run_query("INSERT INTO sale(", self.today, 2, 1)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "injected failure"):
+            sell()
+        self.assertEqual(self.stock(), 12)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM posted_action").fetchone()[0], 0)
+        self.db.execute("DROP TRIGGER fail_sale")
+        sell()
+        self.assertEqual(self.stock(), 10)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM sale").fetchone()[0], 1)
+
     def test_repeated_token(self):
         key = str(uuid4())
         self.run_query("INSERT INTO posted_action", key)
