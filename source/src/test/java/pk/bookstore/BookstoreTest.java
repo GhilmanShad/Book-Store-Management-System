@@ -104,8 +104,12 @@ class BookstoreTest {
     @Test void accessAndTemplateRendering() throws Exception {
         web.perform(get("/")).andExpect(status().is3xxRedirection());
         web.perform(get("/owner").with(user("reader").roles("EMPLOYEE"))).andExpect(status().isForbidden());
+        web.perform(get("/owner/publishers").with(user("reader").roles("EMPLOYEE"))).andExpect(status().isForbidden());
         web.perform(post("/owner/sell").with(user("reader").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
         web.perform(get("/owner").with(user("owner").roles("OWNER"))).andExpect(status().isOk());
+        web.perform(get("/owner/publishers").param("q", "Ophthalmology").with(user("owner").roles("OWNER")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Oxford Handbook of Ophthalmology")));
         web.perform(get("/").param("q","Hamida").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Khyber Pakhtunkhwa")));
     }

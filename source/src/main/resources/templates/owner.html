@@ -9,19 +9,7 @@
 </head>
 <body class="desk">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
-  <aside class="sidebar">
-    <a class="brand" th:href="@{/owner}" href="/owner"><span class="book-mark" aria-hidden="true"></span> Bookstore</a>
-    <nav class="workspace-nav" aria-label="Owner workspaces">
-      <a href="#overview"><span class="nav-icon" aria-hidden="true">▦</span> Overview</a>
-      <a href="#sales"><span class="nav-icon" aria-hidden="true">↔</span> Sales &amp; returns</a>
-      <a href="#purchasing"><span class="nav-icon" aria-hidden="true">□</span> Purchasing</a>
-      <a href="#catalogue"><span class="nav-icon" aria-hidden="true">▤</span> Catalogue</a>
-      <a href="#staff"><span class="nav-icon" aria-hidden="true">♙</span> Employees</a>
-    </nav>
-    <form class="sidebar-logout" th:action="@{/logout}" method="post">
-      <button class="sidebar-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
-    </form>
-  </aside>
+  <aside th:replace="~{owner-sidebar :: sidebar(false)}"></aside>
 
   <main id="workspace-content" class="desk-main" tabindex="-1">
     <header class="topbar">

@@ -19,6 +19,8 @@ Features: title/author search, per-edition prices and stock, staff management, s
 
 Source and tests: source/src. Seed sources: database/README.md. Deployment and backup: deployment/README.md. Course notes: report/. Sole student member: Ghilman Shad Ali. Contribution: selection of the bookstore and definition of its business requirements.
 
+Live publisher prices are available under Owner desk > Publisher catalogue. Search the indexed titles or paste a book product URL from Oxford University Press Pakistan or Paramount Books. Select Check price to read the publisher-listed PKR price and check time. The lookup requires internet access and uses the publisher page as its source.
+
 Verification on 6 December 2026: all seven Spring/H2 integration tests and browser cases A–E passed. Automation used isolated H2 databases. Case D verified a file-backed store restart and recovery to a separate directory. See tests/Acceptance-results.md and tests/evidence from the project root. The report and independent review records are part of the coursework package.
 
 Public source and tests: https://github.com/GhilmanShad/Book-Store-Management-System

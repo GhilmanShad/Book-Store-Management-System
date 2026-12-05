@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publisher catalogue | Bookstore</title>
+  <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
+</head>
+<body class="desk">
+  <a class="skip-link" href="#workspace-content">Skip to content</a>
+  <aside th:replace="~{owner-sidebar :: sidebar(true)}"></aside>
+
+  <main id="workspace-content" class="desk-main" tabindex="-1">
+    <header class="topbar">
+      <span>Owner desk</span>
+      <a class="button secondary" th:href="@{/}" href="/">View shop catalogue <span aria-hidden="true">↗</span></a>
+    </header>
+    <h1 class="workspace-title">Publisher catalogue</h1>
+    <p class="publisher-intro">Check today’s publisher-listed price for a book, including editions outside your shop catalogue.</p>
+
+    <div class="overview-columns publisher-tools">
+      <section class="operation-card" aria-labelledby="find-heading">
+        <h2 id="find-heading">Find an indexed title</h2>
+        <form class="line" th:action="@{/owner/publishers}" method="get" role="search">
+          <label>Title, author or ISBN<input type="search" name="q" th:value="${q}" maxlength="100"
+                  placeholder="e.g. Tania Mughees or 9780198816751"></label>
+          <button type="submit">Search</button>
+        </form>
+      </section>
+      <section class="operation-card" aria-labelledby="link-heading">
+        <h2 id="link-heading">Check a publisher link</h2>
+        <form class="line" th:action="@{/owner/publishers}" method="get">
+          <input type="hidden" name="q" th:value="${q}">
+          <label>Product page URL<input type="url" name="product" th:value="${product}" maxlength="500"
+                  required placeholder="https://…"></label>
+          <button type="submit">Check live price</button>
+        </form>
+        <p class="publisher-links">
+          <a href="https://oup.com.pk/book-store" target="_blank" rel="noopener noreferrer">Oxford store ↗</a>
+          <a href="https://paramountbooks.com.pk/" target="_blank" rel="noopener noreferrer">Paramount store ↗</a>
+        </p>
+      </section>
+    </div>
+
+    <section class="operation-card publisher-quote" th:if="${quote != null or lookupError != null}" aria-labelledby="quote-heading" id="price">
+      <h2 id="quote-heading">Live price check</h2>
+      <p class="error" role="alert" th:if="${lookupError}" th:text="${lookupError}"></p>
+      <div th:if="${quote}">
+        <h3 th:text="${quote.title}"></h3>
+        <dl class="publisher-details">
+          <div><dt>Publisher</dt><dd th:text="${quote.publisher}"></dd></div>
+          <div th:if="${!quote.author.isBlank()}"><dt>Author</dt><dd th:text="${quote.author}"></dd></div>
+          <div th:if="${!quote.isbn.isBlank()}"><dt>ISBN</dt><dd th:text="${quote.isbn}"></dd></div>
+          <div><dt>Edition</dt><dd th:text="${quote.edition.isBlank() ? 'Unspecified on publisher page' : quote.edition}"></dd></div>
+          <div><dt>Publisher-listed price</dt>
+            <dd class="publisher-price" th:if="${quote.price != null}" th:text="${'PKR ' + quote.price.toPlainString()}"></dd>
+            <dd th:if="${quote.price == null}">PKR price unavailable on the publisher page</dd>
+          </div>
+          <div><dt>Checked</dt><dd th:text="${checkedAt}"></dd></div>
+        </dl>
+      </div>
+      <a th:if="${source}" th:href="${source}" target="_blank" rel="noopener noreferrer">Open publisher product page ↗</a>
+    </section>
+
+    <section class="catalogue-results" aria-labelledby="publisher-results">
+      <div class="card-heading">
+        <h2 id="publisher-results">Indexed titles</h2>
+        <span class="result-count" th:text="${references.size() + (references.size() == 1 ? ' match' : ' matches')}"></span>
+      </div>
+      <p class="empty" th:if="${references.isEmpty()}">No indexed titles match. Find the book on a publisher’s store and paste its product link above.</p>
+      <article th:unless="${references.isEmpty()}">
+        <table class="publisher-table">
+          <thead><tr><th scope="col">Title and author</th><th scope="col">Publisher</th><th scope="col">ISBN</th><th scope="col">Price check</th></tr></thead>
+          <tbody>
+            <tr th:each="book : ${references}">
+              <td><strong th:text="${book.title}"></strong><small th:text="${book.author}"></small></td>
+              <td th:text="${book.publisher}"></td>
+              <td th:text="${book.isbn}"></td>
+              <td><a th:href="@{/owner/publishers(q=${q},product=${book.url})} + '#price'">Check price <span aria-hidden="true">→</span></a></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
