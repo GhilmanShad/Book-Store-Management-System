@@ -1,10 +1,13 @@
 package pk.bookstore;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import java.time.*;
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DuplicateKeyException;
 
 @SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:booktest;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
@@ -21,6 +25,7 @@ class BookstoreTest {
     @Autowired Inventory inventory;
     @Autowired JdbcTemplate db;
     @Autowired MockMvc web;
+    @MockitoBean PublisherListings publisherListings;
     long edition;
     @BeforeEach void fixture() {
         String title=UUID.randomUUID().toString();
@@ -107,9 +112,16 @@ class BookstoreTest {
         web.perform(get("/owner/publishers").with(user("reader").roles("EMPLOYEE"))).andExpect(status().isForbidden());
         web.perform(post("/owner/sell").with(user("reader").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
         web.perform(get("/owner").with(user("owner").roles("OWNER"))).andExpect(status().isOk());
+        var book = new PublisherCatalogue.Quote("Oxford Handbook of Ophthalmology", "", "", "Fourth Edition",
+            "Oxford University Press Pakistan", "https://oup.com.pk/oxford-handbook-of-ophthalmology-fourth-edition.html",
+            new BigDecimal("4225.00"), LocalDateTime.of(2026, 12, 6, 10, 30));
+        when(publisherListings.find(PublisherListings.Section.ALL, "Ophthalmology", 1))
+            .thenReturn(new PublisherListings.Result(List.of(book), false, true));
         web.perform(get("/owner/publishers").param("q", "Ophthalmology").with(user("owner").roles("OWNER")))
             .andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Oxford Handbook of Ophthalmology")));
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Oxford Handbook of Ophthalmology")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("PKR 4225.00")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("type=\"url\""))));
         web.perform(get("/").param("q","Hamida").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Khyber Pakhtunkhwa")));
     }

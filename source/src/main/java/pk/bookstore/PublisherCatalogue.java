@@ -25,8 +25,8 @@ class PublisherCatalogue {
     private static final Pattern PARAMOUNT_VARIANT = Pattern.compile("(?i)(?:^|&)variant=");
     private static final Pattern EDITION_IN_TITLE = Pattern.compile(
         "(?i)\\b((?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|[1-9]\\d*(?:st|nd|rd|th)) edition)\\b");
-    private static final String OXFORD = "Oxford University Press Pakistan";
-    private static final String PARAMOUNT = "Paramount Books";
+    static final String OXFORD = "Oxford University Press Pakistan";
+    static final String PARAMOUNT = "Paramount Books";
     private static final List<Reference> REFERENCES = List.of(
         new Reference("A Children's History of Khyber Pakhtunkhwa (English Version)", "Hamida Khuhro", "9780199066810", OXFORD,
             "https://oup.com.pk/a-children-s-history-of-khyber-pakhtunkhwa.html"),
@@ -49,7 +49,11 @@ class PublisherCatalogue {
 
     record Reference(String title, String author, String isbn, String publisher, String url) {}
     record Quote(String title, String author, String isbn, String edition, String publisher, String source,
-                 BigDecimal price, LocalDateTime checkedAt) {}
+                 BigDecimal price, LocalDateTime checkedAt) {
+        public boolean isProductPageCheckable() {
+            return !source.startsWith("https://oup.com.pk/catalog/product/view/");
+        }
+    }
 
     private final Clock clock;
 
@@ -94,12 +98,7 @@ class PublisherCatalogue {
     Quote fetch(String source) throws IOException {
         String verifiedSource = productUrl(source);
         try {
-            Document page = Jsoup.connect(verifiedSource)
-                .userAgent("BookstoreCatalogue/1.0")
-                .followRedirects(false)
-                .timeout(5000)
-                .maxBodySize(2 * 1024 * 1024)
-                .get();
+            Document page = readPage(verifiedSource);
             return parse(verifiedSource, page, LocalDateTime.now(clock));
         } catch (HttpStatusException upstream) {
             if (upstream.getStatusCode() == 429) {
@@ -121,23 +120,38 @@ class PublisherCatalogue {
         String priceProperty = oxford ? "product:price:" : "og:price:";
         String amount = meta(page, priceProperty + "amount");
         String currency = meta(page, priceProperty + "currency");
-        BigDecimal price = amount.matches("[0-9]{1,10}(?:\\.[0-9]{1,2})?") && currency.equalsIgnoreCase("PKR")
-            ? new BigDecimal(amount).setScale(2) : null;
+        BigDecimal price = price(amount, currency);
 
         String author = oxford ? text(page.selectFirst(".author_title")) : field(page, "Author");
         String isbn = oxford ? text(page.selectFirst(".variant_price.isbn")) : field(page, "ISBN");
         String edition = oxford ? "" : field(page, "Edition No");
         if (edition.matches("0+")) edition = "";
-        if (edition.isBlank()) {
-            var inTitle = EDITION_IN_TITLE.matcher(title);
-            if (inTitle.find()) edition = inTitle.group(1);
-        }
+        if (edition.isBlank()) edition = editionIn(title);
         String publisher = oxford ? OXFORD : field(page, "Publisher");
         return new Quote(title, author, isbn, edition, publisher.isBlank() ? PARAMOUNT : publisher,
             source, price, checkedAt);
     }
 
-    private static String normalize(String value) {
+    static Document readPage(String source) throws IOException {
+        return Jsoup.connect(source)
+            .userAgent("BookstoreCatalogue/1.0")
+            .followRedirects(false)
+            .timeout(5000)
+            .maxBodySize(2 * 1024 * 1024)
+            .get();
+    }
+
+    static BigDecimal price(String amount, String currency) {
+        return amount.matches("[0-9]{1,10}(?:\\.[0-9]{1,2})?") && currency.equalsIgnoreCase("PKR")
+            ? new BigDecimal(amount).setScale(2) : null;
+    }
+
+    static String editionIn(String title) {
+        var inTitle = EDITION_IN_TITLE.matcher(title);
+        return inTitle.find() ? inTitle.group(1) : "";
+    }
+
+    static String normalize(String value) {
         return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
     }
 
@@ -155,7 +169,7 @@ class PublisherCatalogue {
         return "";
     }
 
-    private static String text(Element element) {
+    static String text(Element element) {
         return element == null ? "" : element.text();
     }
 }

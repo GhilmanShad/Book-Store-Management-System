@@ -18,29 +18,20 @@
     <h1 class="workspace-title">Publisher catalogue</h1>
     <p class="publisher-intro">Check today’s publisher-listed price for a book, including editions outside your shop catalogue.</p>
 
-    <div class="overview-columns publisher-tools">
-      <section class="operation-card" aria-labelledby="find-heading">
-        <h2 id="find-heading">Find an indexed title</h2>
-        <form class="line" th:action="@{/owner/publishers}" method="get" role="search">
-          <label>Title, author or ISBN<input type="search" name="q" th:value="${q}" maxlength="100"
-                  placeholder="e.g. Tania Mughees or 9780198816751"></label>
-          <button type="submit">Search</button>
-        </form>
-      </section>
-      <section class="operation-card" aria-labelledby="link-heading">
-        <h2 id="link-heading">Check a publisher link</h2>
-        <form class="line" th:action="@{/owner/publishers}" method="get">
-          <input type="hidden" name="q" th:value="${q}">
-          <label>Product page URL<input type="url" name="product" th:value="${product}" maxlength="500"
-                  required placeholder="https://…"></label>
-          <button type="submit">Check live price</button>
-        </form>
-        <p class="publisher-links">
-          <a href="https://oup.com.pk/book-store" target="_blank" rel="noopener noreferrer">Oxford store ↗</a>
-          <a href="https://paramountbooks.com.pk/" target="_blank" rel="noopener noreferrer">Paramount store ↗</a>
-        </p>
-      </section>
-    </div>
+    <section class="operation-card publisher-search" aria-label="Search publisher catalogues">
+      <form class="line" th:action="@{/owner/publishers}" method="get" role="search">
+        <label>Title, author or ISBN<input type="search" name="q" th:value="${q}" maxlength="100"
+                placeholder="e.g. Just So Stories or Computer My Companion"></label>
+        <label>Category
+          <select name="section">
+            <option th:each="item : ${sections}" th:value="${item.name()}" th:text="${item.label}"
+                    th:selected="${item == section}"></option>
+          </select>
+        </label>
+        <button type="submit">Search catalogues</button>
+      </form>
+      <p class="error" role="alert" th:if="${searchError}" th:text="${searchError}"></p>
+    </section>
 
     <section class="operation-card publisher-quote" th:if="${quote != null or lookupError != null}" aria-labelledby="quote-heading" id="price">
       <h2 id="quote-heading">Live price check</h2>
@@ -64,23 +55,46 @@
 
     <section class="catalogue-results" aria-labelledby="publisher-results">
       <div class="card-heading">
-        <h2 id="publisher-results">Indexed titles</h2>
-        <span class="result-count" th:text="${references.size() + (references.size() == 1 ? ' match' : ' matches')}"></span>
+        <h2 id="publisher-results" th:text="${q.isBlank() ? 'Browse publisher books' : 'Search results'}"></h2>
+        <span class="result-count" th:text="${'Catalogue page ' + page}"></span>
       </div>
-      <p class="empty" th:if="${references.isEmpty()}">No indexed titles match. Find the book on a publisher’s store and paste its product link above.</p>
-      <article th:unless="${references.isEmpty()}">
+      <p class="status publisher-notice" th:if="${results.partial}">Some publisher listings could not be loaded. Available results are shown below.</p>
+      <p class="empty" th:if="${results.books.isEmpty()}">No matching books on these catalogue pages. Try different search terms, another category, or the next page.</p>
+      <article th:unless="${results.books.isEmpty()}">
         <table class="publisher-table">
-          <thead><tr><th scope="col">Title and author</th><th scope="col">Publisher</th><th scope="col">ISBN</th><th scope="col">Price check</th></tr></thead>
+          <thead><tr>
+            <th scope="col">Title and author</th>
+            <th scope="col">Catalogue</th>
+            <th scope="col">Edition</th>
+            <th scope="col">Publisher price</th>
+            <th scope="col">Details</th>
+          </tr></thead>
           <tbody>
-            <tr th:each="book : ${references}">
-              <td><strong th:text="${book.title}"></strong><small th:text="${book.author}"></small></td>
+            <tr th:each="book : ${results.books}">
+              <td><strong th:text="${book.title}"></strong><small th:if="${!book.author.isBlank()}" th:text="${book.author}"></small>
+                <small th:if="${!book.isbn.isBlank()}" th:text="${'ISBN ' + book.isbn}"></small>
+              </td>
               <td th:text="${book.publisher}"></td>
-              <td th:text="${book.isbn}"></td>
-              <td><a th:href="@{/owner/publishers(q=${q},product=${book.url})} + '#price'">Check price <span aria-hidden="true">→</span></a></td>
+              <td th:text="${book.edition.isBlank() ? '—' : book.edition}"></td>
+              <td>
+                <strong class="publisher-price" th:if="${book.price != null}" th:text="${'PKR ' + book.price.toPlainString()}"></strong>
+                <span th:if="${book.price == null}">Unavailable</span>
+                <small th:text="${#temporals.format(book.checkedAt, 'HH:mm') + ' PKT'}"></small>
+              </td>
+              <td>
+                <a th:if="${book.productPageCheckable}" th:href="@{/owner/publishers(q=${q},section=${section.name()},page=${page},product=${book.source})} + '#price'">Book details <span aria-hidden="true">→</span></a>
+                <span th:unless="${book.productPageCheckable}">Catalogue listing</span>
+              </td>
             </tr>
           </tbody>
         </table>
       </article>
+      <nav class="publisher-pagination" aria-label="Publisher catalogue pages" th:if="${page > 1 or results.next}">
+        <a class="button secondary" th:if="${page > 1}"
+           th:href="@{/owner/publishers(q=${q},section=${section.name()},page=${page - 1})}">Previous page</a>
+        <a class="button secondary" th:if="${results.next}"
+           th:href="@{/owner/publishers(q=${q},section=${section.name()},page=${page + 1})}">Next page</a>
+      </nav>
     </section>
   </main>
 </body>
