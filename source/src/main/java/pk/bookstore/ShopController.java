@@ -20,9 +20,10 @@ public class ShopController {
     private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(ShopController.class);
     private final JdbcTemplate db;
     private final Inventory inventory;
+    private final BillingRepository billing;
     private final BCryptPasswordEncoder passwords;
-    public ShopController(JdbcTemplate db, Inventory inventory, BCryptPasswordEncoder passwords) {
-        this.db=db; this.inventory=inventory; this.passwords=passwords;
+    public ShopController(JdbcTemplate db, Inventory inventory, BCryptPasswordEncoder passwords, BillingRepository billing) {
+        this.db=db; this.inventory=inventory; this.passwords=passwords; this.billing=billing;
     }
     @GetMapping("/login")
     String login() {
@@ -47,6 +48,7 @@ public class ShopController {
         m.addAttribute("books", books);
         m.addAttribute("orders", orders);
         m.addAttribute("sales", sales);
+        m.addAttribute("invoices", billing.history());
         m.addAttribute("recentSales", sales.stream().limit(4).toList());
         m.addAttribute("copiesInStock", copiesInStock);
         m.addAttribute("openOrders", openOrders);
@@ -62,6 +64,7 @@ public class ShopController {
         model.addAttribute("canManage", request.isUserInRole("OWNER"));
         model.addAttribute("books", editionList());
         model.addAttribute("sales", saleList());
+        model.addAttribute("invoices", billing.history());
         model.addAttribute("returns", returnList());
         return "sales";
     }
@@ -129,7 +132,7 @@ public class ShopController {
     }
     @PostMapping("/owner/sell")
     String sell(@RequestParam long edition,@RequestParam int quantity,@RequestParam UUID token, HttpServletRequest request) {
-        inventory.sell(edition,quantity,token); return salesRedirect(request);
+        inventory.checkout(List.of(edition), List.of(quantity), token, request.getRemoteUser()); return salesRedirect(request);
     }
     @PostMapping("/owner/return")
     String giveBack(@RequestParam long sale,@RequestParam int quantity,@RequestParam UUID token, HttpServletRequest request) {

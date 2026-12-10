@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice | Bookstore</title><link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="desk">
+  <aside th:replace="~{owner-sidebar :: sidebar(${canManage}, 'sales')}"></aside>
+  <main class="desk-main printable">
+    <h1 class="workspace-title" th:text="${'Invoice INV-' + invoice.id}"></h1>
+    <p>Bookstore · <span th:text="${invoice.sold_on}"></span>
+      <span th:if="${invoice.sold_at}" th:text="${invoice.sold_at.toLocalDateTime().toLocalTime() + ' PKT'}"></span></p>
+    <p>Handled by <span th:text="${invoice.handled_by ?: 'Unavailable for this record'}"></span></p>
+    <article class="operation-card table-scroll">
+      <table>
+        <thead><tr><th>Edition</th><th>Quantity</th><th>Unit price (PKR)</th><th>Subtotal (PKR)</th><th>Returned</th></tr></thead>
+        <tbody><tr th:each="line : ${lines}">
+          <td th:text="${line.title + ' ' + line.edition_label}"></td><td th:text="${line.quantity}"></td>
+          <td th:text="${line.unit_price}"></td><td th:text="${line.line_total}"></td><td th:text="${line.returned}"></td>
+        </tr></tbody>
+      </table>
+      <p><strong>Grand total</strong> <span th:text="${'PKR ' + total}"></span></p>
+    </article>
+    <div class="line no-print"><a class="button secondary" th:href="@{/sales}">Back to sales</a>
+      <button type="button" onclick="window.print()">Print invoice</button></div>
+  </main>
+</body>
+</html>

@@ -178,4 +178,25 @@ class BookstoreTest {
         web.perform(get("/forgot-password").with(owner)).andExpect(status().isNotFound());
         web.perform(post("/forgot-password").with(owner).with(csrf())).andExpect(status().isNotFound());
     }
+
+    @Test void multiBookCheckoutIsAtomicAndKeepsInvoicePrices() throws Exception {
+        long other = db.queryForObject("SELECT MIN(id) FROM edition WHERE id<>?", Long.class, edition);
+        int available = db.queryForObject("SELECT stock FROM edition WHERE id=?", Integer.class, other);
+        var token = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class, () ->
+            inventory.checkout(List.of(other, edition), List.of(1, 11), token, "owner"));
+        assertEquals(available, db.queryForObject("SELECT stock FROM edition WHERE id=?", Integer.class, other));
+        assertEquals(10, stock());
+        long invoice = inventory.checkout(List.of(other, edition), List.of(1, 2), token, "owner");
+        assertEquals(8, stock());
+        assertThrows(DuplicateKeyException.class, () ->
+            inventory.checkout(List.of(other, edition), List.of(1, 2), token, "owner"));
+        db.update("UPDATE edition SET price=998 WHERE id=?", edition);
+        assertEquals(new BigDecimal("100.00"), db.queryForObject(
+            "SELECT unit_price FROM sale WHERE edition_id=? AND invoice_id=?", BigDecimal.class, edition, invoice));
+        web.perform(get("/sales/invoices/{id}", invoice).with(user("reader").roles("EMPLOYEE")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("INV-" + invoice)));
+        db.update("UPDATE edition SET stock=? WHERE id=?", available, other);
+    }
 }

@@ -365,3 +365,15 @@ small { display: block; color: var(--muted); font-size: .84rem; }
 @media (max-width: 720px) {
     .catalogue-results .publisher-table { min-width: 455px; }
 }
+
+.cart-lines { flex: 0 0 100%; }
+.cart-row { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.cart-row label:first-child { flex: 1 1 18rem; min-width: 0; }
+.cart-row input { width: 6rem; }
+[hidden] { display: none !important; }
+.printable { padding-top: 1.5rem; }
+@media print {
+    body.desk { display: block; background: white; color: black; }
+    .sidebar, .no-print { display: none !important; }
+    .printable { width: 100%; padding: 0; }
+}

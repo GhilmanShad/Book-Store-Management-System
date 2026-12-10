@@ -1,14 +1,44 @@
 <section th:fragment="salesWorkspace" class="workspace" id="sales" aria-labelledby="sales-heading">
       <h2 class="workspace-title" id="sales-heading" tabindex="-1">Sales and returns</h2>
-      <div class="operation-card">
-        <h3>Record an in-store sale</h3>
-        <form class="line" th:action="@{/owner/sell}" method="post">
+      <div class="operation-card" data-cart>
+        <h3>Point of sale</h3>
+        <form class="line" th:action="@{/sales/checkout}" method="post">
           <input type="hidden" name="token" th:value="${@formKeys.next()}">
-          <label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label>
-          <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
-          <button>Record sale</button>
+          <div data-cart-lines class="cart-lines">
+            <div class="line cart-row" data-cart-row>
+              <label>Book edition
+                <select required name="edition">
+                  <option value="">Choose an edition</option>
+                  <option th:each="b : ${books}" th:value="${b.id}"
+                          th:attr="data-price=${b.price},data-stock=${b.stock}"
+                          th:text="${b.title + ' · ' + b.author + ' ' + b.edition_label + ' (' + b.stock + ' in stock)'}"></option>
+                </select>
+              </label>
+              <label>Copies<input name="quantity" type="number" min="1" value="1" required></label>
+              <span data-line-total></span>
+              <button type="button" class="secondary" data-remove hidden>Remove</button>
+            </div>
+          </div>
+          <button type="button" class="secondary" data-add hidden>Add another book</button>
+          <p><strong>Grand total</strong> <output data-cart-total aria-live="polite">PKR 0.00</output></p>
+          <button type="submit">Complete sale</button>
         </form>
       </div>
+      <h3>Invoices</h3>
+      <article class="table-scroll">
+        <table>
+          <thead><tr><th>Invoice</th><th>Shop date</th><th>Handled by</th><th>Copies</th><th>Total (PKR)</th></tr></thead>
+          <tbody>
+            <tr th:if="${invoices.isEmpty()}"><td colspan="5">No invoices yet.</td></tr>
+            <tr th:each="i : ${invoices}">
+              <td><a th:href="@{/sales/invoices/{id}(id=${i.id})}" th:text="${'INV-' + i.id}"></a></td>
+              <td th:text="${i.sold_on}"></td>
+              <td th:text="${i.handled_by ?: '—'}"></td>
+              <td th:text="${i.copies}"></td><td th:text="${i.total}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
       <h3>Sales history</h3>
       <article>
         <table>
