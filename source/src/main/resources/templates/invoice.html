@@ -11,15 +11,36 @@
     <p>Bookstore · <span th:text="${invoice.sold_on}"></span>
       <span th:if="${invoice.sold_at}" th:text="${invoice.sold_at.toLocalDateTime().toLocalTime() + ' PKT'}"></span></p>
     <p>Handled by <span th:text="${invoice.handled_by ?: 'Unavailable for this record'}"></span></p>
+    <p class="error no-print" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="no-print" role="status" th:if="${message}" th:text="${message}"></p>
     <article class="operation-card table-scroll">
       <table>
-        <thead><tr><th>Edition</th><th>Quantity</th><th>Unit price (PKR)</th><th>Subtotal (PKR)</th><th>Returned</th></tr></thead>
+        <thead><tr><th>Edition</th><th>Quantity</th><th>Unit price (PKR)</th><th>Subtotal (PKR)</th><th>Returned</th><th class="no-print">Return</th></tr></thead>
         <tbody><tr th:each="line : ${lines}">
           <td th:text="${line.title + ' ' + line.edition_label}"></td><td th:text="${line.quantity}"></td>
           <td th:text="${line.unit_price}"></td><td th:text="${line.line_total}"></td><td th:text="${line.returned}"></td>
+          <td class="no-print">
+            <form th:if="${line.returned < line.quantity}" th:action="@{/sales/invoices/{id}/return(id=${invoice.id})}" method="post">
+              <input type="hidden" name="sale" th:value="${line.id}">
+              <input type="hidden" name="token" th:value="${@formKeys.next()}">
+              <label>Copies<input name="quantity" type="number" min="1" th:max="${line.quantity - line.returned}" required></label>
+              <label><input name="resellable" type="checkbox" value="true" checked> Resellable</label>
+              <button type="submit">Accept return</button>
+            </form>
+          </td>
         </tr></tbody>
       </table>
       <p><strong>Grand total</strong> <span th:text="${'PKR ' + total}"></span></p>
+    </article>
+    <article class="operation-card table-scroll" th:unless="${returns.isEmpty()}">
+      <h2>Return history</h2>
+      <table>
+        <thead><tr><th>Book</th><th>Shop date</th><th>Copies</th><th>Restocked</th><th>Refund (PKR)</th></tr></thead>
+        <tbody><tr th:each="r : ${returns}">
+          <td th:text="${r.title}"></td><td th:text="${r.returned_on}"></td><td th:text="${r.quantity}"></td>
+          <td th:text="${r.resellable ? 'Yes' : 'No'}"></td><td th:text="${r.refund}"></td>
+        </tr></tbody>
+      </table>
     </article>
     <div class="line no-print"><a class="button secondary" th:href="@{/sales}">Back to sales</a>
       <button type="button" onclick="window.print()">Print invoice</button></div>

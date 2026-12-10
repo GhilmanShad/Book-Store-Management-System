@@ -48,14 +48,24 @@ public class Inventory {
         return invoice;
     }
     public void acceptReturn(long sale, int quantity, UUID token) {
+        acceptReturn(null, sale, quantity, token, true, null);
+    }
+
+    public void acceptReturn(Long invoice, long sale, int quantity, UUID token, boolean resellable, String staff) {
         begin(token,quantity);
-        var record=db.queryForMap("SELECT edition_id,sold_on FROM sale WHERE id=? FOR UPDATE",sale);
-        LocalDate returnDay = today();
+        var record=db.queryForMap("SELECT edition_id,sold_on,invoice_id FROM sale WHERE id=? FOR UPDATE",sale);
+        if (invoice != null && ((Number) record.get("invoice_id")).longValue() != invoice)
+            throw new IllegalArgumentException("That line does not belong to this invoice.");
+        var at = LocalDateTime.now(clock);
+        LocalDate returnDay = at.toLocalDate();
         Rules.returnDate(((java.sql.Date)record.get("sold_on")).toLocalDate(),returnDay);
         if (db.update("UPDATE sale SET returned=returned+? WHERE id=? AND quantity-returned>=?",quantity,sale,quantity)!=1)
             throw new IllegalArgumentException("Return exceeds the copies remaining on this sale.");
-        db.update("INSERT INTO customer_return(sale_id,returned_on,quantity) VALUES(?,?,?)",sale,returnDay,quantity);
-        db.update("UPDATE edition SET stock=stock+? WHERE id=?",quantity,record.get("edition_id"));
+        db.update("""
+            INSERT INTO customer_return(sale_id,returned_on,quantity,handled_at,handled_by,resellable)
+            VALUES(?,?,?,?,?,?)
+            """, sale, returnDay, quantity, at, staff, resellable);
+        if (resellable) db.update("UPDATE edition SET stock=stock+? WHERE id=?",quantity,record.get("edition_id"));
     }
     public void listSupply(long supplier, long edition) {
         db.update("MERGE INTO supplier_edition(supplier_id,edition_id) KEY(supplier_id,edition_id) VALUES(?,?)",supplier,edition);

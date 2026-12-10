@@ -46,6 +46,14 @@ class BillingRepository {
             """, invoice);
     }
 
+    List<Map<String,Object>> returns(long invoice) {
+        return db.queryForList("""
+            SELECT r.*,e.title,r.quantity*s.unit_price AS refund
+            FROM customer_return r JOIN sale s ON s.id=r.sale_id
+            JOIN edition e ON e.id=s.edition_id WHERE s.invoice_id=? ORDER BY r.id DESC
+            """, invoice);
+    }
+
     Map<String,Object> invoice(long id) {
         return db.queryForMap("SELECT * FROM invoice WHERE id=?", id);
     }

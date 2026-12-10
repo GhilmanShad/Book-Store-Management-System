@@ -39,6 +39,21 @@ class BillingController {
         return "redirect:/sales";
     }
 
+    @PostMapping("/sales/invoices/{id}/return")
+    String acceptReturn(@PathVariable long id, @RequestParam long sale, @RequestParam int quantity,
+                        @RequestParam UUID token, @RequestParam(defaultValue="false") boolean resellable,
+                        Principal user, RedirectAttributes flash) {
+        try {
+            inventory.acceptReturn(id, sale, quantity, token, resellable, user.getName());
+            flash.addFlashAttribute("message", "Return recorded. See the refund amount below.");
+        } catch (IllegalArgumentException invalid) {
+            flash.addFlashAttribute("error", invalid.getMessage());
+        } catch (DataIntegrityViolationException | EmptyResultDataAccessException conflict) {
+            flash.addFlashAttribute("error", "The return could not be recorded. Check the invoice history.");
+        }
+        return "redirect:/sales/invoices/" + id;
+    }
+
     @GetMapping("/sales/invoices/{id}")
     String invoice(@PathVariable long id, Model model, HttpServletRequest request) {
         try {
@@ -48,6 +63,7 @@ class BillingController {
         }
         var lines = billing.lines(id);
         model.addAttribute("lines", lines);
+        model.addAttribute("returns", billing.returns(id));
         model.addAttribute("total", lines.stream().map(row -> (BigDecimal) row.get("line_total"))
             .reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("canManage", request.isUserInRole("OWNER"));

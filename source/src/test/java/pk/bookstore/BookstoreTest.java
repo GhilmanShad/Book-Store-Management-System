@@ -199,4 +199,23 @@ class BookstoreTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("INV-" + invoice)));
         db.update("UPDATE edition SET stock=? WHERE id=?", available, other);
     }
+
+    @Test void invoiceReturnsKeepHistoricalRefundsAndRestockOnlyResellableCopies() throws Exception {
+        long invoice = inventory.checkout(List.of(edition), List.of(3), UUID.randomUUID(), "reader");
+        long line = sale();
+        db.update("UPDATE edition SET price=999 WHERE id=?", edition);
+        var token = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class,
+            () -> inventory.acceptReturn(invoice + 1, line, 1, token, true, "reader"));
+        inventory.acceptReturn(invoice, line, 1, token, false, "reader");
+        assertEquals(7, stock());
+        inventory.acceptReturn(invoice, line, 2, UUID.randomUUID(), true, "reader");
+        assertEquals(9, stock());
+        assertThrows(IllegalArgumentException.class,
+            () -> inventory.acceptReturn(invoice, line, 1, UUID.randomUUID(), true, "reader"));
+        assertEquals(new BigDecimal("300.00"), db.queryForObject("""
+            SELECT SUM(r.quantity*s.unit_price)
+            FROM customer_return r JOIN sale s ON s.id=r.sale_id WHERE s.invoice_id=?
+            """, BigDecimal.class, invoice));
+    }
 }

@@ -136,7 +136,7 @@ public class ShopController {
     }
     @PostMapping("/owner/return")
     String giveBack(@RequestParam long sale,@RequestParam int quantity,@RequestParam UUID token, HttpServletRequest request) {
-        inventory.acceptReturn(sale,quantity,token); return salesRedirect(request);
+        inventory.acceptReturn(null,sale,quantity,token,true,request.getRemoteUser()); return salesRedirect(request);
     }
     @PostMapping("/owner/order")
     String order(@RequestParam long supplier,@RequestParam long edition,@RequestParam int quantity,@RequestParam UUID token) {
