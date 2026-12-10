@@ -373,7 +373,7 @@ small { display: block; color: var(--muted); font-size: .84rem; }
 [hidden] { display: none !important; }
 .printable { padding-top: 1.5rem; }
 @media print {
-    body.desk { display: block; background: white; color: black; }
+    body.desk { display: block; min-height: 0; background: white; color: black; }
     .sidebar, .no-print { display: none !important; }
     .printable { width: 100%; padding: 0; }
 }

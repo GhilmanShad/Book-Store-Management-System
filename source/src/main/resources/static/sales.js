@@ -2,7 +2,7 @@ for (const cart of document.querySelectorAll('[data-cart]')) {
     const lines = cart.querySelector('[data-cart-lines]');
     const prototype = lines.firstElementChild.cloneNode(true);
     const add = cart.querySelector('[data-add]');
-    const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR' });
+    const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     function money(cents) {
         return currency.formatToParts(cents / 100n).map(part =>
