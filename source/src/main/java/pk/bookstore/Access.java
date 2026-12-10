@@ -38,7 +38,7 @@ class Access {
     }
     @Bean SecurityFilterChain security(HttpSecurity http, JdbcTemplate db) throws Exception {
         http.authorizeHttpRequests(a -> a.requestMatchers("/style.css", "/images/bookshelf.webp", "/error").permitAll()
-            .requestMatchers(HttpMethod.GET, "/sales", "/sales/invoices/*", "/owner/publishers").hasAnyRole("OWNER", "EMPLOYEE")
+            .requestMatchers(HttpMethod.GET, "/sales", "/sales/availability", "/sales/invoices/*", "/owner/publishers").hasAnyRole("OWNER", "EMPLOYEE")
             .requestMatchers(HttpMethod.POST, "/owner/sell", "/owner/return", "/sales/checkout", "/sales/invoices/*/return").hasAnyRole("OWNER", "EMPLOYEE")
             .requestMatchers("/owner","/owner/**").hasRole("OWNER").anyRequest().authenticated())
             .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true).permitAll())

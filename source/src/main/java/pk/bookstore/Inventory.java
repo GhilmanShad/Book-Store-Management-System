@@ -52,10 +52,27 @@ public class Inventory {
 
     public void acceptReturn(Long invoice, long sale, int quantity, UUID token, boolean resellable, String staff) {
         begin(token,quantity);
+        returnLine(invoice, sale, quantity, resellable, staff, LocalDateTime.now(clock));
+    }
+
+    public void returnRemaining(long invoice, UUID token, boolean resellable, String staff) {
+        begin(token, 1);
+        var pending = db.queryForList("""
+            SELECT id,quantity-returned AS remaining FROM sale
+            WHERE invoice_id=? AND quantity>returned ORDER BY edition_id,id FOR UPDATE
+            """, invoice);
+        if (pending.isEmpty()) throw new IllegalArgumentException("This invoice has no copies left to return.");
+        var at = LocalDateTime.now(clock);
+        for (var line : pending) {
+            returnLine(invoice, ((Number) line.get("id")).longValue(),
+                ((Number) line.get("remaining")).intValue(), resellable, staff, at);
+        }
+    }
+
+    private void returnLine(Long invoice, long sale, int quantity, boolean resellable, String staff, LocalDateTime at) {
         var record=db.queryForMap("SELECT edition_id,sold_on,invoice_id FROM sale WHERE id=? FOR UPDATE",sale);
         if (invoice != null && ((Number) record.get("invoice_id")).longValue() != invoice)
             throw new IllegalArgumentException("That line does not belong to this invoice.");
-        var at = LocalDateTime.now(clock);
         LocalDate returnDay = at.toLocalDate();
         Rules.returnDate(((java.sql.Date)record.get("sold_on")).toLocalDate(),returnDay);
         if (db.update("UPDATE sale SET returned=returned+? WHERE id=? AND quantity-returned>=?",quantity,sale,quantity)!=1)

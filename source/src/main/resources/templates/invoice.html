@@ -32,6 +32,13 @@
       </table>
       <p><strong>Grand total</strong> <span th:text="${'PKR ' + total}"></span></p>
     </article>
+    <form class="operation-card line no-print" th:if="${!lines.?[returned < quantity].isEmpty()}"
+          th:action="@{/sales/invoices/{id}/return(id=${invoice.id})}" method="post">
+      <input type="hidden" name="token" th:value="${@formKeys.next()}">
+      <input type="hidden" name="all" value="true">
+      <label><input name="resellable" type="checkbox" value="true" checked> All remaining copies are resellable</label>
+      <button type="submit">Return all remaining copies</button>
+    </form>
     <article class="operation-card table-scroll" th:unless="${returns.isEmpty()}">
       <h2>Return history</h2>
       <table>

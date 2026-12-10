@@ -299,4 +299,20 @@ class BookstoreTest {
         final java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
         public void close() { executor.shutdownNow(); }
     }
+
+    @Test void completeInvoiceReturnIsAtomic() {
+        long other = db.queryForObject("SELECT MIN(id) FROM edition WHERE id<>?", Long.class, edition);
+        int before = db.queryForObject("SELECT stock FROM edition WHERE id=?", Integer.class, other);
+        long invoice = inventory.checkout(List.of(other, edition), List.of(1, 2), UUID.randomUUID(), "reader");
+        var today = LocalDate.now(ZoneId.of("Asia/Karachi"));
+        db.update("UPDATE sale SET sold_on=? WHERE invoice_id=? AND edition_id=?", today.minusDays(8), invoice, edition);
+        var token = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class, () -> inventory.returnRemaining(invoice, token, true, "reader"));
+        assertEquals(before - 1, db.queryForObject("SELECT stock FROM edition WHERE id=?", Integer.class, other));
+        assertEquals(8, stock());
+        db.update("UPDATE sale SET sold_on=? WHERE invoice_id=? AND edition_id=?", today.minusDays(7), invoice, edition);
+        inventory.returnRemaining(invoice, token, true, "reader");
+        assertEquals(before, db.queryForObject("SELECT stock FROM edition WHERE id=?", Integer.class, other));
+        assertEquals(10, stock());
+    }
 }

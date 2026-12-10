@@ -31,6 +31,13 @@ class BillingRepository {
             invoice, date, quantity, edition);
     }
 
+    record Availability(long id, int stock, java.math.BigDecimal price) {}
+
+    List<Availability> availability() {
+        return db.query("SELECT id,stock,price FROM edition",
+            (row, index) -> new Availability(row.getLong("id"), row.getInt("stock"), row.getBigDecimal("price")));
+    }
+
     List<Map<String,Object>> history() {
         return db.queryForList("""
             SELECT i.id,i.sold_on,i.sold_at,i.handled_by,SUM(s.quantity*s.unit_price) AS total,

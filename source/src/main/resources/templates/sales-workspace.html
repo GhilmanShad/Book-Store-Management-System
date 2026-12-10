@@ -1,6 +1,6 @@
 <section th:fragment="salesWorkspace" class="workspace" id="sales" aria-labelledby="sales-heading">
       <h2 class="workspace-title" id="sales-heading" tabindex="-1">Sales and returns</h2>
-      <div class="operation-card" data-cart>
+      <div class="operation-card" data-cart th:attr="data-availability=@{/sales/availability}">
         <h3>Point of sale</h3>
         <form class="line" th:action="@{/sales/checkout}" method="post">
           <input type="hidden" name="token" th:value="${@formKeys.next()}">
@@ -11,11 +11,11 @@
                   <option value="">Choose an edition</option>
                   <option th:each="b : ${books}" th:value="${b.id}"
                           th:attr="data-price=${b.price},data-stock=${b.stock}"
-                          th:text="${b.title + ' · ' + b.author + ' ' + b.edition_label + ' (' + b.stock + ' in stock)'}"></option>
+                          th:text="${b.title + ' · ' + b.author + ' ' + b.edition_label}"></option>
                 </select>
               </label>
               <label>Copies<input name="quantity" type="number" min="1" value="1" required></label>
-              <span data-line-total></span>
+              <span data-line-stock></span><span data-line-total></span>
               <button type="button" class="secondary" data-remove hidden>Remove</button>
             </div>
           </div>

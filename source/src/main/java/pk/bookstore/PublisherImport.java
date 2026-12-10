@@ -2,8 +2,6 @@ package pk.bookstore;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 @EnableScheduling
 @ConditionalOnProperty(name = "bookstore.publisher.auto-sync", havingValue = "true", matchIfMissing = true)
-class PublisherImport implements ApplicationRunner {
+class PublisherImport {
     private static final Logger LOG = LoggerFactory.getLogger(PublisherImport.class);
     private final PublisherListings listings;
 
@@ -20,19 +18,14 @@ class PublisherImport implements ApplicationRunner {
         this.listings = listings;
     }
 
-    @Override
-    public void run(ApplicationArguments args) {
+    @Scheduled(initialDelay = 1_000, fixedDelay = 30_000)
+    void continueImport() {
         try {
-            continueImport();
+            if (!listings.isComplete(PublisherListings.Section.ALL)) {
+                listings.sync(PublisherListings.Section.ALL);
+            }
         } catch (RuntimeException problem) {
-            LOG.warn("Initial publisher import failed. Bookstore will retry.", problem);
-        }
-    }
-
-    @Scheduled(initialDelay = 30_000, fixedDelay = 30_000)
-    synchronized void continueImport() {
-        if (!listings.isComplete(PublisherListings.Section.ALL)) {
-            listings.sync(PublisherListings.Section.ALL);
+            LOG.warn("Publisher import batch failed. Saved listings remain available.", problem);
         }
     }
 }

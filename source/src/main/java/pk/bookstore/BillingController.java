@@ -40,11 +40,17 @@ class BillingController {
     }
 
     @PostMapping("/sales/invoices/{id}/return")
-    String acceptReturn(@PathVariable long id, @RequestParam long sale, @RequestParam int quantity,
+    String acceptReturn(@PathVariable long id, @RequestParam(required=false) Long sale, @RequestParam(required=false) Integer quantity,
                         @RequestParam UUID token, @RequestParam(defaultValue="false") boolean resellable,
+                        @RequestParam(defaultValue="false") boolean all,
                         Principal user, RedirectAttributes flash) {
         try {
-            inventory.acceptReturn(id, sale, quantity, token, resellable, user.getName());
+            if (all && sale == null && quantity == null) {
+                inventory.returnRemaining(id, token, resellable, user.getName());
+            } else {
+                if (sale == null || quantity == null) throw new IllegalArgumentException("Select a sale line and quantity.");
+                inventory.acceptReturn(id, sale, quantity, token, resellable, user.getName());
+            }
             flash.addFlashAttribute("message", "Return recorded. See the refund amount below.");
         } catch (IllegalArgumentException invalid) {
             flash.addFlashAttribute("error", invalid.getMessage());
@@ -52,6 +58,12 @@ class BillingController {
             flash.addFlashAttribute("error", "The return could not be recorded. Check the invoice history.");
         }
         return "redirect:/sales/invoices/" + id;
+    }
+
+    @GetMapping("/sales/availability")
+    @ResponseBody
+    List<BillingRepository.Availability> availability() {
+        return billing.availability();
     }
 
     @GetMapping("/sales/invoices/{id}")
