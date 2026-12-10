@@ -11,13 +11,6 @@ import org.junit.jupiter.api.Test;
 class PublisherCatalogueTest {
     private final PublisherCatalogue catalogue = new PublisherCatalogue(Clock.systemUTC());
 
-    @Test void searchesTitleAuthorAndIsbn() {
-        assertEquals(2, catalogue.search("hamida khuhro").size());
-        assertEquals("9780198816751", catalogue.search("ophthalmology").get(0).isbn());
-        assertEquals("9789692109888", catalogue.search("978-969-210988-8").get(0).isbn());
-        assertTrue(catalogue.search("no indexed match").isEmpty());
-    }
-
     @Test void acceptsOnlySupportedProductLinks() {
         assertEquals("https://paramountbooks.com.pk/products/book",
             catalogue.productUrl("https://paramountbooks.com.pk/collections/school/products/book?ref=demo"));

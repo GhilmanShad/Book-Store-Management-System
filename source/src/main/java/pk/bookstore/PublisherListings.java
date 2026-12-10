@@ -6,9 +6,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,10 +18,12 @@ import jakarta.annotation.PreDestroy;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class PublisherListings {
-    private static final int PAGES_PER_LISTING = 3;
+    static final int DISPLAY_LIMIT = 150;
     private static final Pattern AUTHOR = Pattern.compile("(?i)\\bAuthor:\\s*(.*?)\\s*(?:ISBN|Publisher|Category):");
     private static final Pattern ISBN = Pattern.compile("(?i)\\bISBN:\\s*([0-9X-]{10,17})(?![0-9X-])");
     private static final Pattern OXFORD_LISTING_ONLY = Pattern.compile(
@@ -30,6 +31,9 @@ class PublisherListings {
     private static final int FRESH_SECONDS = 90;
 
     private static final Feed OXFORD_FEATURED = new Feed(true, "https://oup.com.pk/book-store", false);
+    private static final Feed OXFORD_SCHOOL = new Feed(true, "https://oup.com.pk/school-textbooks.html", true);
+    private static final Feed OXFORD_CHILDREN = new Feed(true, "https://oup.com.pk/children-sbooks.html", true);
+    private static final Feed OXFORD_ACADEMIC = new Feed(true, "https://oup.com.pk/academic-generalbooks.html", true);
     private static final Feed OXFORD_READERS = new Feed(true, "https://oup.com.pk/children-sbooks/readers.html", true);
     private static final Feed OXFORD_MEDICINE = new Feed(true, "https://oup.com.pk/academic-generalbooks/medicine.html", true);
     private static final Feed PARAMOUNT_GENERAL = new Feed(false, "https://paramountbooks.com.pk/collections/all", true);
@@ -38,10 +42,11 @@ class PublisherListings {
     private static final Feed PARAMOUNT_MEDICAL = new Feed(false, "https://paramountbooks.com.pk/collections/pathology", true);
 
     enum Section {
-        ALL("All categories", List.of(OXFORD_FEATURED, OXFORD_READERS, OXFORD_MEDICINE,
+        ALL("All categories", List.of(OXFORD_FEATURED, OXFORD_SCHOOL, OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE,
             PARAMOUNT_GENERAL, PARAMOUNT_READERS, PARAMOUNT_COMPUTER, PARAMOUNT_MEDICAL)),
-        GENERAL("Featured and general", List.of(OXFORD_FEATURED, PARAMOUNT_GENERAL)),
-        READERS("Children’s readers", List.of(OXFORD_READERS, PARAMOUNT_READERS)),
+        GENERAL("Featured and general", List.of(OXFORD_FEATURED, OXFORD_ACADEMIC, PARAMOUNT_GENERAL)),
+        SCHOOL("School textbooks", List.of(OXFORD_SCHOOL)),
+        READERS("Children’s books", List.of(OXFORD_CHILDREN, OXFORD_READERS, PARAMOUNT_READERS)),
         COMPUTER("Computer books", List.of(PARAMOUNT_COMPUTER)),
         MEDICINE("Medical books", List.of(OXFORD_MEDICINE, PARAMOUNT_MEDICAL));
 
@@ -64,15 +69,18 @@ class PublisherListings {
         }
     }
 
-    record Result(List<PublisherCatalogue.Quote> books, boolean partial) {}
+    record Result(List<PublisherCatalogue.Quote> books, int total) {}
+    record SyncSummary(int pages, int failures, boolean complete) {}
     record Listing(List<PublisherCatalogue.Quote> books, boolean next, boolean unavailable, Instant expires) {}
 
     private final Clock clock;
+    private final JdbcTemplate db;
     private final PublisherCatalogue catalogue;
     private final Map<String, Listing> cache = new ConcurrentHashMap<>();
     private final ExecutorService requests = Executors.newFixedThreadPool(4);
 
-    PublisherListings(Clock clock, PublisherCatalogue catalogue) {
+    PublisherListings(Clock clock, PublisherCatalogue catalogue, JdbcTemplate db) {
+        this.db = db;
         this.clock = clock;
         this.catalogue = catalogue;
     }
@@ -81,45 +89,81 @@ class PublisherListings {
     void stop() { requests.shutdownNow(); }
 
     Result find(Section section, String query) {
-        List<Feed> feeds = section == Section.ALL && query.isBlank()
-            ? Section.GENERAL.feeds : section.feeds;
-        var pending = feeds.stream()
-            .map(feed -> CompletableFuture.supplyAsync(() -> searchFeed(feed, query), requests)).toList();
-
-        Map<String, PublisherCatalogue.Quote> results = new LinkedHashMap<>();
-        boolean partial = false;
-        for (var task : pending) {
-            Result listing = task.join();
-            partial |= listing.partial();
-            for (var book : listing.books()) {
-                String key = book.isbn().isBlank() ? book.source() : book.publisher() + ":" + book.isbn();
-                results.merge(key, book, (first, other) -> first.price() == null ? other : first);
-            }
-        }
-
-        if (section == Section.ALL && !query.isBlank() && results.isEmpty()) {
-            for (var book : catalogue.search(query).stream().limit(2).toList()) {
-                try {
-                    var quote = catalogue.fetch(book.url());
-                    results.put(quote.source(), quote);
-                } catch (IOException unavailable) {
-                    partial = true;
+        var args = new ArrayList<Object>();
+        var placeholders = java.util.Collections.nCopies(section.feeds.size(), "?");
+        section.feeds.forEach(feed -> args.add(feed.url()));
+        String filter = " WHERE feed IN (" + String.join(",", placeholders) + ")";
+        String words = PublisherCatalogue.normalize(query);
+        if (!words.isEmpty()) {
+            String isbn = query.replaceAll("[^0-9xX]", "");
+            if (query.matches("[0-9xX -]+")) {
+                filter += " AND (LOCATE(LOWER(?), LOWER(REPLACE(isbn, '-', ''))) > 0 OR LOCATE(LOWER(?), LOWER(title)) > 0)";
+                args.add(isbn);
+                args.add(words);
+            } else {
+                for (String word : words.split(" ")) {
+                    filter += " AND LOCATE(?, LOWER(title || ' ' || author || ' ' || publisher || ' ' || edition_label)) > 0";
+                    args.add(word);
                 }
             }
         }
-        return new Result(List.copyOf(results.values()), partial);
+        String matches = """
+            FROM (SELECT publisher_listing.*, ROW_NUMBER() OVER (
+                PARTITION BY CASE WHEN isbn <> '' THEN publisher || ':' || REPLACE(isbn, '-', '') ELSE source_url END
+                ORDER BY checked_at DESC, CASE WHEN price IS NULL THEN 1 ELSE 0 END, source_url, feed
+            ) AS match_rank
+            FROM publisher_listing
+            """ + filter + ") matches WHERE match_rank=1";
+        int count = db.queryForObject("SELECT COUNT(*) " + matches, Integer.class, args.toArray());
+        var rows = db.query("SELECT * " + matches + " ORDER BY LOWER(title), source_url LIMIT " + DISPLAY_LIMIT,
+            (row, index) -> new PublisherCatalogue.Quote(row.getString("title"), row.getString("author"),
+                row.getString("isbn"), row.getString("edition_label"), row.getString("publisher"),
+                row.getString("source_url"), row.getBigDecimal("price"), row.getObject("checked_at", LocalDateTime.class)),
+            args.toArray());
+        return new Result(rows, count);
     }
 
-    private Result searchFeed(Feed feed, String query) {
-        var books = new ArrayList<PublisherCatalogue.Quote>();
-        boolean unavailable = false;
-        for (int page = 1; page <= PAGES_PER_LISTING; page++) {
-            Listing listing = load(feed, page);
-            unavailable |= listing.unavailable();
-            listing.books().stream().filter(book -> matches(book, query)).forEach(books::add);
-            if (!listing.next()) break;
+    @Transactional
+    synchronized SyncSummary sync(Section section, boolean restart) {
+        if (restart) {
+            for (Feed feed : section.feeds) db.update("DELETE FROM publisher_import WHERE feed=?", feed.url());
         }
-        return new Result(List.copyOf(books), unavailable);
+        var cursors = new LinkedHashMap<Feed, Integer>();
+        for (Feed feed : section.feeds) {
+            var saved = db.queryForList("SELECT next_page FROM publisher_import WHERE feed=?", Integer.class, feed.url());
+            int page = saved.isEmpty() ? 1 : saved.get(0);
+            if (page > 0) cursors.put(feed, page);
+        }
+        var pending = new LinkedHashMap<Feed, CompletableFuture<Listing>>();
+        cursors.forEach((feed, page) ->
+            pending.put(feed, CompletableFuture.supplyAsync(() -> load(feed, page), requests)));
+
+        int pages = 0;
+        int failures = 0;
+        for (var entry : pending.entrySet()) {
+            Feed feed = entry.getKey();
+            Listing listing = entry.getValue().join();
+            if (listing.unavailable()) {
+                failures++;
+                continue;
+            }
+            for (var book : listing.books()) {
+                db.update("""
+                    MERGE INTO publisher_listing(feed,source_url,title,author,isbn,edition_label,publisher,price,checked_at)
+                    KEY(feed,source_url) VALUES(?,?,?,?,?,?,?,?,?)
+                    """, feed.url(), book.source(), book.title(), book.author(), book.isbn(), book.edition(),
+                    book.publisher(), book.price(), book.checkedAt());
+            }
+            db.update("MERGE INTO publisher_import(feed,next_page) KEY(feed) VALUES(?,?)",
+                feed.url(), listing.next() ? cursors.get(feed) + 1 : 0);
+            pages++;
+        }
+        return new SyncSummary(pages, failures, isComplete(section));
+    }
+
+    boolean isComplete(Section section) {
+        return section.feeds.stream().allMatch(feed -> db.queryForObject(
+            "SELECT COUNT(*) FROM publisher_import WHERE feed=? AND next_page=0", Integer.class, feed.url()) == 1);
     }
 
     Listing load(Feed feed, int page) {
@@ -159,14 +203,6 @@ class PublisherListings {
             ? ".page_nav a[title=Next]" : "link[rel=next], a.pagination__item--next") != null;
         boolean unavailable = books.isEmpty() && cards.isEmpty() && page.selectFirst(".message.empty, #main-collection-products") == null;
         return new Listing(List.copyOf(books), next, unavailable, clock.instant().plusSeconds(FRESH_SECONDS));
-    }
-
-    private static boolean matches(PublisherCatalogue.Quote book, String query) {
-        String isbn = query.replaceAll("[\\s-]+", "");
-        String words = PublisherCatalogue.normalize(query);
-        String text = PublisherCatalogue.normalize(book.title() + " " + book.author() + " " + book.publisher());
-        return words.isEmpty() || (!book.isbn().isBlank() && book.isbn().replace("-", "").equalsIgnoreCase(isbn))
-            || Arrays.stream(words.split(" ")).allMatch(text::contains);
     }
 
     private static BigDecimal listingPrice(Feed feed, Element card) {

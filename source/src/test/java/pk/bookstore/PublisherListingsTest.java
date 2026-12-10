@@ -14,22 +14,34 @@ import org.junit.jupiter.api.Test;
 
 class PublisherListingsTest {
     private final Clock clock = Clock.systemUTC();
-    private final PublisherListings listings = new PublisherListings(clock, new PublisherCatalogue(clock));
+    private final PublisherListings listings = new PublisherListings(clock, new PublisherCatalogue(clock), null);
     private final LocalDateTime checked = LocalDateTime.of(2026, 12, 6, 9, 30);
 
     @AfterEach void stopRequests() { listings.stop(); }
 
-    @Test void searchIncludesMatchesFromLaterPublisherListings() {
-        var source = PublisherListings.Section.COMPUTER.feeds.get(0);
-        var book = new PublisherCatalogue.Quote("Example Reader", "Test Author", "", "", "Paramount Books",
-            "https://paramountbooks.com.pk/products/example-reader", new BigDecimal("100.00"), checked);
-        var search = spy(listings);
+    @Test void syncResumesAndLocalSearchIncludesLaterPages() {
+        var data = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+            "jdbc:h2:mem:publisher-index-test;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1", "sa", "");
+        org.flywaydb.core.Flyway.configure().dataSource(data).load().migrate();
+        var db = new org.springframework.jdbc.core.JdbcTemplate(data);
+        var importer = spy(new PublisherListings(clock, new PublisherCatalogue(clock), db));
+        var search = new PublisherListings(clock, new PublisherCatalogue(clock), db);
+        var section = PublisherListings.Section.COMPUTER;
+        var source = section.feeds.get(0);
+        var book = new PublisherCatalogue.Quote("Example Reader", "Test Author", "9789692105361", "", "Paramount Books",
+            "https://paramountbooks.com.pk/products/example-reader", null, checked);
         try {
-            doReturn(new PublisherListings.Listing(List.of(), true, false, Instant.MAX)).when(search).load(source, 1);
-            doReturn(new PublisherListings.Listing(List.of(book), false, false, Instant.MAX)).when(search).load(source, 2);
-            assertEquals(List.of(book), search.find(PublisherListings.Section.COMPUTER, "Example Reader").books());
-            verify(search, never()).load(source, 3);
+            doReturn(new PublisherListings.Listing(List.of(), true, false, Instant.MAX)).when(importer).load(source, 1);
+            doReturn(new PublisherListings.Listing(List.of(book), false, false, Instant.MAX)).when(importer).load(source, 2);
+            assertFalse(importer.sync(section, false).complete());
+            assertTrue(search.find(section, "Example Reader").books().isEmpty());
+            assertTrue(importer.sync(section, false).complete());
+            assertEquals(List.of(book), search.find(section, "Example Reader").books());
+            assertEquals(1, search.find(section, "978-9692105361").total());
+            assertEquals(0, importer.sync(section, false).pages());
+            assertEquals(20, db.queryForObject("SELECT stock FROM edition WHERE title LIKE 'Paramount Computer%'", Integer.class));
         } finally {
+            importer.stop();
             search.stop();
         }
     }

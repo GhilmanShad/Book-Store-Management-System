@@ -15,7 +15,7 @@
       <span>Owner desk</span>
     </header>
     <h1 class="workspace-title">Publisher catalogue</h1>
-    <p class="publisher-intro">Check today’s publisher-listed price for a book, including editions outside your shop catalogue.</p>
+    <p class="publisher-intro">Search imported books from Oxford and Paramount, including editions outside your shop catalogue.</p>
 
     <section class="operation-card publisher-search" aria-label="Search publisher catalogues">
       <form class="line" th:action="@{/owner/publishers}" method="get" role="search">
@@ -30,6 +30,21 @@
         <button type="submit">Search catalogues</button>
       </form>
       <p class="error" role="alert" th:if="${searchError}" th:text="${searchError}"></p>
+    </section>
+
+    <section class="operation-card" aria-label="Update publisher index">
+      <form class="line" th:action="@{/owner/publishers/sync}" method="post">
+        <input type="hidden" name="section" th:value="${section.name()}">
+        <input type="hidden" name="q" th:value="${q}">
+        <input type="hidden" name="restart" th:value="${importComplete}">
+        <button class="secondary" type="submit" th:text="${importComplete ? 'Start a fresh sync' : 'Sync more titles'}"></button>
+      </form>
+      <small>Each sync imports the next set of available publisher listings for the selected category.</small>
+      <p class="status" role="status" th:if="${sync != null}">
+        <span th:text="${sync.pages + ' listings imported.'}"></span>
+        <span th:if="${sync.failures > 0}">Some listings could not be reached. Run sync again to retry them.</span>
+        <span th:if="${sync.complete}">All supported listings in this category have been checked.</span>
+      </p>
     </section>
 
     <section class="operation-card publisher-quote" th:if="${quote != null or lookupError != null}" aria-labelledby="quote-heading" id="price">
@@ -55,10 +70,10 @@
     <section class="catalogue-results" aria-labelledby="publisher-results">
       <div class="card-heading">
         <h2 id="publisher-results" th:text="${q.isBlank() ? 'Browse publisher books' : 'Search results'}"></h2>
-        <span class="result-count" th:text="${results.books.size() + (results.books.size() == 1 ? ' title' : ' titles')}"></span>
+        <span class="result-count" th:text="${results.total + (results.total == 1 ? ' title' : ' titles')}"></span>
       </div>
-      <p class="status publisher-notice" th:if="${results.partial}">Some publisher listings could not be loaded. Available results are shown below.</p>
-      <p class="empty" th:if="${results.books.isEmpty()}">No matching books found. Try a shorter title, the author’s name, an ISBN, or another category.</p>
+      <p class="empty" th:if="${results.books.isEmpty()}">No matching titles in the local catalogue. Try another search or sync more titles.</p>
+      <p class="empty" th:if="${results.total > results.books.size()}">Showing the first 150 matches. Search by title, author or ISBN to narrow the list.</p>
       <article th:unless="${results.books.isEmpty()}">
         <table class="publisher-table">
           <thead><tr>
@@ -77,8 +92,8 @@
               <td th:text="${book.edition.isBlank() ? '—' : book.edition}"></td>
               <td>
                 <strong class="publisher-price" th:if="${book.price != null}" th:text="${'PKR ' + book.price.toPlainString()}"></strong>
-                <span th:if="${book.price == null}">Unavailable</span>
-                <small th:text="${#temporals.format(book.checkedAt, 'HH:mm') + ' PKT'}"></small>
+                <span th:if="${book.price == null}">Price unavailable</span>
+                <small th:text="${#temporals.format(book.checkedAt, 'd MMM uuuu, HH:mm') + ' PKT'}"></small>
               </td>
               <td>
                 <a th:if="${book.productPageCheckable}" th:href="@{/owner/publishers(q=${q},section=${section.name()},product=${book.source})} + '#price'">Book details <span aria-hidden="true">→</span></a>

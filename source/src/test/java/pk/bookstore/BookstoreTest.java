@@ -120,7 +120,7 @@ class BookstoreTest {
             "Oxford University Press Pakistan", "https://oup.com.pk/oxford-handbook-of-ophthalmology-fourth-edition.html",
             new BigDecimal("4225.00"), LocalDateTime.of(2026, 12, 6, 10, 30));
         when(publisherListings.find(PublisherListings.Section.ALL, "Ophthalmology"))
-            .thenReturn(new PublisherListings.Result(List.of(book), false));
+            .thenReturn(new PublisherListings.Result(List.of(book), 1));
         var publishers = web.perform(get("/owner/publishers").param("q", "Ophthalmology").param("page", "2")
                 .with(user("owner").roles("OWNER")))
             .andExpect(status().isOk())

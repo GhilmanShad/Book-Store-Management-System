@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.jsoup.HttpStatusException;
@@ -27,27 +26,6 @@ class PublisherCatalogue {
         "(?i)\\b((?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|[1-9]\\d*(?:st|nd|rd|th)) edition)\\b");
     static final String OXFORD = "Oxford University Press Pakistan";
     static final String PARAMOUNT = "Paramount Books";
-    private static final List<Reference> REFERENCES = List.of(
-        new Reference("A Children's History of Khyber Pakhtunkhwa (English Version)", "Hamida Khuhro", "9780199066810", OXFORD,
-            "https://oup.com.pk/a-children-s-history-of-khyber-pakhtunkhwa.html"),
-        new Reference("A Children's History of Punjab (Urdu Version)", "Hamida Khuhro", "9780199069828", OXFORD,
-            "https://oup.com.pk/children-sbooks/readers/a-children-s-history-of-punjab-urdu-version.html"),
-        new Reference("Oxford Handbook of Ophthalmology Fourth Edition", "Alastair K. O. Denniston and Philip I. Murray", "9780198816751", OXFORD,
-            "https://oup.com.pk/oxford-handbook-of-ophthalmology-fourth-edition.html"),
-        new Reference("Oxford Handbook of Urology Fourth Edition", "John Reynard, Simon Brewster, Suzanne Biers and Naomi Laura Neal", "9780198783480", OXFORD,
-            "https://oup.com.pk/oxford-handbook-of-urology-fourth-edition.html"),
-        new Reference("Paramount Computer My Companion Book 1 (Affiliated)", "Tania Mughees", "9789692105361", PARAMOUNT,
-            "https://paramountbooks.com.pk/products/paramount-computer-my-companion-book-1-affiliated"),
-        new Reference("Paramount Computer My Companion Book 2 (Affiliated)", "Tania Mughees", "9789692105378", PARAMOUNT,
-            "https://paramountbooks.com.pk/products/paramount-computer-my-companion-book-2-affiliated"),
-        new Reference("Computer My Companion Book 4", "Tania Mughees", "9789696373506", PARAMOUNT,
-            "https://paramountbooks.com.pk/products/computer-my-companion-book-4"),
-        new Reference("Computer My Companion Book 6 (PCTB)", "Syed Hassan Abbas Rizvi", "9789692109888", PARAMOUNT,
-            "https://paramountbooks.com.pk/products/paramount-computer-my-companion-book-6-pctb"),
-        new Reference("Computer My Companion Book 8 (PCTB)", "Syed Hassan Abbas Rizvi", "9789692109901", PARAMOUNT,
-            "https://paramountbooks.com.pk/products/paramount-computer-my-companion-book-8-pctb"));
-
-    record Reference(String title, String author, String isbn, String publisher, String url) {}
     record Quote(String title, String author, String isbn, String edition, String publisher, String source,
                  BigDecimal price, LocalDateTime checkedAt) {
         public boolean isProductPageCheckable() {
@@ -59,14 +37,6 @@ class PublisherCatalogue {
 
     PublisherCatalogue(Clock clock) {
         this.clock = clock;
-    }
-
-    List<Reference> search(String query) {
-        if (query.length() > 100) return List.of();
-        String key = normalize(query);
-        String isbn = query.replaceAll("[\\s-]+", "");
-        return REFERENCES.stream().filter(book -> isbn.equalsIgnoreCase(book.isbn())
-            || normalize(book.title() + " " + book.author() + " " + book.publisher()).contains(key)).toList();
     }
 
     String productUrl(String input) {
