@@ -1,17 +1,26 @@
-<aside class="sidebar" th:fragment="sidebar(publisherPage)">
-    <a class="brand" th:href="@{/owner}" href="/owner"><span class="book-mark" aria-hidden="true"></span> Bookstore</a>
-    <nav class="workspace-nav" aria-label="Owner workspaces">
-      <a href="/owner#overview" th:href="@{/owner} + '#overview'"><span class="nav-icon" aria-hidden="true">▦</span> Overview</a>
+<aside class="sidebar" th:fragment="sidebar(canManage, activePage)">
+  <a class="brand" th:href="@{/}" href="/"><span class="book-mark" aria-hidden="true"></span> Bookstore</a>
+
+  <nav class="workspace-nav" aria-label="Bookstore navigation">
+    <a th:href="@{/}" href="/" th:attr="aria-current=${activePage == 'catalogue' ? 'page' : null}">
+      <span class="nav-icon" aria-hidden="true">▤</span> Book catalogue
+    </a>
+    <th:block th:if="${canManage}">
+      <a href="/owner#overview" th:href="@{/owner} + '#overview'" th:attr="aria-current=${activePage == 'owner' ? 'page' : null}">
+        <span class="nav-icon" aria-hidden="true">▦</span> Owner desk
+      </a>
       <a href="/owner#sales" th:href="@{/owner} + '#sales'"><span class="nav-icon" aria-hidden="true">↔</span> Sales &amp; returns</a>
       <a href="/owner#purchasing" th:href="@{/owner} + '#purchasing'"><span class="nav-icon" aria-hidden="true">□</span> Purchasing</a>
-      <a href="/owner#catalogue" th:href="@{/owner} + '#catalogue'"><span class="nav-icon" aria-hidden="true">▤</span> Catalogue</a>
-      <a href="/owner/publishers" th:href="@{/owner/publishers}" th:attr="aria-current=${publisherPage ? 'page' : null}">
+      <a href="/owner#catalogue" th:href="@{/owner} + '#catalogue'"><span class="nav-icon" aria-hidden="true">▥</span> Manage editions</a>
+      <a href="/owner/publishers" th:href="@{/owner/publishers}" th:attr="aria-current=${activePage == 'publishers' ? 'page' : null}">
         <span class="nav-icon" aria-hidden="true">◇</span> Publisher catalogue
       </a>
       <a href="/owner#staff" th:href="@{/owner} + '#staff'"><span class="nav-icon" aria-hidden="true">♙</span> Employees</a>
-      <a th:href="@{/account/recovery}" href="/account/recovery"><span class="nav-icon" aria-hidden="true">⚿</span> Account recovery</a>
-    </nav>
-    <form class="sidebar-logout" th:action="@{/logout}" method="post">
-      <button class="sidebar-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
-    </form>
-  </aside>
+    </th:block>
+    <a th:href="@{/account/recovery}" href="/account/recovery"><span class="nav-icon" aria-hidden="true">⚿</span> Account recovery</a>
+  </nav>
+
+  <form class="sidebar-logout" th:action="@{/logout}" method="post">
+    <button class="sidebar-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
+  </form>
+</aside>

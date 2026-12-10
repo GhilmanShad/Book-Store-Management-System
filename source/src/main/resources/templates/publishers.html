@@ -8,12 +8,11 @@
 </head>
 <body class="desk">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
-  <aside th:replace="~{owner-sidebar :: sidebar(true)}"></aside>
+  <aside th:replace="~{owner-sidebar :: sidebar(true, 'publishers')}"></aside>
 
   <main id="workspace-content" class="desk-main" tabindex="-1">
     <header class="topbar">
       <span>Owner desk</span>
-      <a class="button secondary" th:href="@{/}" href="/">View shop catalogue <span aria-hidden="true">↗</span></a>
     </header>
     <h1 class="workspace-title">Publisher catalogue</h1>
     <p class="publisher-intro">Check today’s publisher-listed price for a book, including editions outside your shop catalogue.</p>

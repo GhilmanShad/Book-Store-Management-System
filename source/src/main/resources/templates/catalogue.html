@@ -6,18 +6,11 @@
   <title>Book catalogue | Bookstore</title>
   <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
 </head>
-<body>
+<body class="desk">
   <a class="skip-link" href="#catalogue-content">Skip to content</a>
-  <header class="site-header">
-    <a class="brand" th:href="@{/}" href="/"><span class="book-mark" aria-hidden="true"></span> Bookstore</a>
-    <nav aria-label="Main navigation">
-      <a class="current" th:href="@{/}" href="/" aria-current="page">Catalogue</a>
-      <a th:if="${owner}" th:href="@{/owner}" href="/owner">Owner desk</a>
-      <a th:href="@{/account/recovery}" href="/account/recovery">Account recovery</a>
-    </nav>
-    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Sign out</button></form>
-  </header>
-  <main class="catalogue-main" id="catalogue-content">
+  <aside th:replace="~{owner-sidebar :: sidebar(${owner}, 'catalogue')}"></aside>
+
+  <main class="desk-main catalogue-main" id="catalogue-content" tabindex="-1">
     <section class="hero catalogue-hero" aria-labelledby="catalogue-heading">
       <div class="hero-content">
         <h1 id="catalogue-heading">Book catalogue</h1>

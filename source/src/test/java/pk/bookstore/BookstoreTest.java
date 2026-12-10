@@ -97,7 +97,12 @@ class BookstoreTest {
             .andExpect(status().is3xxRedirection()).andReturn();
         var session=(org.springframework.mock.web.MockHttpSession)login.getRequest().getSession(false);
         assertNotNull(session);
-        web.perform(get("/").session(session)).andExpect(status().isOk());
+        var staffCatalogue = web.perform(get("/").session(session)).andExpect(status().isOk()).andReturn();
+        var staffNav = org.jsoup.Jsoup.parse(staffCatalogue.getResponse().getContentAsString()).selectFirst(".workspace-nav");
+        assertNotNull(staffNav);
+        assertNotNull(staffNav.selectFirst("a[href='/'][aria-current='page']"));
+        assertNotNull(staffNav.selectFirst("a[href='/account/recovery']"));
+        assertNull(staffNav.selectFirst("a[href^='/owner']"));
         Long id=db.queryForObject("SELECT id FROM staff WHERE username=?",Long.class,username);
         web.perform(post("/owner/staff/remove").with(owner).with(csrf()).param("id",id.toString()))
             .andExpect(status().is3xxRedirection());
@@ -122,8 +127,14 @@ class BookstoreTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Oxford Handbook of Ophthalmology")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("PKR 4225.00")))
             .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("type=\"url\""))));
-        web.perform(get("/").param("q","Hamida").with(user("owner").roles("OWNER"))).andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Khyber Pakhtunkhwa")));
+        var catalogue = web.perform(get("/").param("q","Hamida").with(user("owner").roles("OWNER")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Khyber Pakhtunkhwa"))).andReturn();
+        var page = org.jsoup.Jsoup.parse(catalogue.getResponse().getContentAsString());
+        assertNotNull(page.selectFirst(".sidebar .workspace-nav a[href='/'][aria-current='page']"));
+        assertNotNull(page.selectFirst(".sidebar .workspace-nav a[href='/owner#overview']"));
+        assertNotNull(page.selectFirst(".sidebar .workspace-nav a[href='/owner/publishers']"));
+        assertNotNull(page.selectFirst(".sidebar form[action='/logout']"));
     }
 
     @Test void recoveryCodeResetsPasswordOnceAndRevokesExistingSessions() throws Exception {

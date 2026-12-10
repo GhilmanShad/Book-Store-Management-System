@@ -9,12 +9,11 @@
 </head>
 <body class="desk">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
-  <aside th:replace="~{owner-sidebar :: sidebar(false)}"></aside>
+  <aside th:replace="~{owner-sidebar :: sidebar(true, 'owner')}"></aside>
 
   <main id="workspace-content" class="desk-main" tabindex="-1">
     <header class="topbar">
       <span>Owner desk</span>
-      <a class="button secondary" th:href="@{/}" href="/">View catalogue <span aria-hidden="true">↗</span></a>
     </header>
     <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
 

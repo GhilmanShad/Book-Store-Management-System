@@ -142,7 +142,6 @@ button:hover, .button:hover { background: var(--accent-dark); }
     margin-bottom: .4rem;
     font-weight: 650;
 }
-.topbar .button { font-size: .87rem; }
 .hero {
     display: flex;
     align-items: center;
@@ -259,22 +258,7 @@ small { display: block; color: var(--muted); font-size: .84rem; }
 .error { background: #fbe9e8; color: #852d36; }
 .status { background: #eaf5ec; color: var(--green); }
 
-.site-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .65rem clamp(.8rem, 3vw, 2.6rem);
-    min-height: 69px;
-    padding: .7rem max(1rem, calc((100% - 1160px) / 2));
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
-}
-.site-header nav { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
-.site-header nav a { padding: .35rem .25rem; text-decoration: none; color: var(--muted); font-weight: 600; }
-.site-header nav a:hover, .site-header nav .current { color: var(--accent-dark); text-decoration: underline; }
-.site-header form { margin-left: auto; }
-.site-header .secondary { min-height: 37px; font-size: .87rem; }
-.catalogue-main { max-width: 1192px; margin: 1.65rem auto 3rem; padding-inline: 1rem; }
+.catalogue-main { padding-top: clamp(1.15rem, 3.3vw, 3.2rem); }
 .catalogue-hero { min-height: 315px; }
 .search-form { margin: 1.2rem 0 0; width: min(100%, 32rem); }
 .search-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; }
@@ -355,9 +339,7 @@ small { display: block; color: var(--muted); font-size: .84rem; }
     .hero::after { background: linear-gradient(95deg, #efe9f5f5 42%, #efe9f5bf 78%); }
     .stats { gap: .55rem; }
     .stats > div { padding: .75rem; }
-    .site-header .brand { flex: 1; }
-    .site-header nav { order: 3; width: 100%; }
-    .catalogue-main { margin-top: .8rem; }
+    .catalogue-main { padding-top: .8rem; }
     .catalogue-hero { min-height: 235px; }
     .login-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
     .login-art { min-height: 132px; background-position: center 56%; }
