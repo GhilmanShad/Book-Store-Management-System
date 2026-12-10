@@ -28,6 +28,12 @@
       </div>
 
       <dl class="stats" aria-label="Bookstore totals">
+        <div><dt>Book titles</dt><dd th:text="${metrics.titles}"></dd></div>
+        <div><dt>Sales today (PKR)</dt><dd th:text="${metrics.daily_gross}"></dd></div>
+        <div><dt>Transactions today</dt><dd th:text="${metrics.daily_count}"></dd></div>
+        <div><dt>Sales this month (PKR)</dt><dd th:text="${metrics.monthly_gross}"></dd></div>
+        <div><dt>Refunds to date (PKR)</dt><dd th:text="${metrics.refunds}"></dd></div>
+        <div><dt>Net sales to date (PKR)</dt><dd th:text="${metrics.gross - metrics.refunds}"></dd></div>
         <div><dt>Catalogue editions</dt><dd th:text="${books.size()}"></dd></div>
         <div><dt>Copies in stock</dt><dd th:text="${copiesInStock}"></dd></div>
         <div><dt>Sales recorded</dt><dd th:text="${sales.size()}"></dd></div>
@@ -46,19 +52,34 @@
         <ul><li th:each="book : ${outOfStock}" th:text="${book.title + ' ' + book.edition_label}"></li></ul>
       </section>
       <div class="overview-columns">
+        <section class="operation-card">
+          <h2>Best-selling titles</h2>
+          <p th:if="${bestSellers.isEmpty()}">No sales recorded yet.</p>
+          <ol><li th:each="row : ${bestSellers}" th:text="${row.title + ' · ' + row.author + ' · ' + row.copies + ' sold'}"></li></ol>
+        </section>
+        <section class="operation-card">
+          <h2>Inventory by status</h2>
+          <ul><li th:each="row : ${distribution}" th:text="${row.stock_status + ' · ' + row.editions + ' editions'}"></li></ul>
+        </section>
+      </div>
+      <div class="overview-columns">
+        <section class="operation-card" th:replace="~{sales-trend :: chart('Daily sales · last 14 days', ${dailyTrend})}"></section>
+        <section class="operation-card" th:replace="~{sales-trend :: chart('Monthly sales · last 12 months', ${monthlyTrend})}"></section>
+      </div>
+      <div class="overview-columns">
         <section class="overview-card" aria-labelledby="recent-heading">
           <div class="card-heading">
             <h2 id="recent-heading">Recent sales</h2>
             <a href="#sales">Sales history <span aria-hidden="true">→</span></a>
           </div>
-          <p class="empty" th:if="${recentSales.isEmpty()}">No sales recorded yet.</p>
-          <ul class="recent-list" th:unless="${recentSales.isEmpty()}">
-            <li th:each="sale : ${recentSales}">
+          <p class="empty" th:if="${invoices.isEmpty()}">No sales recorded yet.</p>
+          <ul class="recent-list" th:unless="${invoices.isEmpty()}">
+            <li th:each="invoice, iteration : ${invoices}" th:if="${iteration.index < 4}">
               <div>
-                <strong th:text="${sale.title}"></strong>
-                <small th:text="${'#' + sale.id + ' · ' + sale.sold_on}"></small>
+                <a th:href="@{/sales/invoices/{id}(id=${invoice.id})}" th:text="${'INV-' + invoice.id}"></a>
+                <small th:text="${invoice.sold_on + ' · ' + (invoice.handled_by ?: 'Unknown operator')}"></small>
               </div>
-              <span th:text="${sale.quantity + (sale.quantity == 1 ? ' copy' : ' copies')}"></span>
+              <span th:text="${'PKR ' + invoice.total}"></span>
             </li>
           </ul>
         </section>

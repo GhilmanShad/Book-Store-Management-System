@@ -231,4 +231,20 @@ class BookstoreTest {
     private String stockStatus() {
         return db.queryForObject("SELECT stock_status FROM edition_availability WHERE id=?", String.class, edition);
     }
+
+    @Test void dashboardUsesInvoiceCountsAndHistoricalTotals() throws Exception {
+        var dashboard = new DashboardRepository(db);
+        var today = LocalDate.now(ZoneId.of("Asia/Karachi"));
+        var before = dashboard.totals(today);
+        inventory.checkout(List.of(edition), List.of(3), UUID.randomUUID(), "reader");
+        inventory.acceptReturn(sale(), 1, UUID.randomUUID());
+        db.update("UPDATE edition SET price=999 WHERE id=?", edition);
+        var after = dashboard.totals(today);
+        assertEquals(1, ((Number) after.get("daily_count")).longValue() - ((Number) before.get("daily_count")).longValue());
+        assertEquals(0, new BigDecimal("300").compareTo(((BigDecimal) after.get("daily_gross")).subtract((BigDecimal) before.get("daily_gross"))));
+        assertEquals(0, new BigDecimal("100").compareTo(((BigDecimal) after.get("refunds")).subtract((BigDecimal) before.get("refunds"))));
+        web.perform(get("/owner").with(user("owner").roles("OWNER")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("<meter")));
+    }
 }

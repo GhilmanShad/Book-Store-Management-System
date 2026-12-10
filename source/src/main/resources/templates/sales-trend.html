@@ -1,0 +1,11 @@
+<section class="operation-card" th:fragment="chart(title, rows)">
+  <h2 th:text="${title}"></h2>
+  <p th:if="${rows.isEmpty()}">No recorded sales in this period.</p>
+  <ol class="trend" th:unless="${rows.isEmpty()}" th:with="peak=${#aggregates.sum(rows.![revenue])}">
+    <li th:each="row : ${rows}">
+      <span th:text="${row.period}"></span>
+      <meter min="0" th:max="${peak > 0 ? peak : 1}" th:value="${row.revenue}" th:attr="aria-label=${'Sales for ' + row.period}"></meter>
+      <span th:text="${'PKR ' + row.revenue}"></span>
+    </li>
+  </ol>
+</section>

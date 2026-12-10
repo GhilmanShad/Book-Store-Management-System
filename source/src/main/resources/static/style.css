@@ -377,3 +377,8 @@ small { display: block; color: var(--muted); font-size: .84rem; }
     .sidebar, .no-print { display: none !important; }
     .printable { width: 100%; padding: 0; }
 }
+
+.trend { margin: 0; padding: 0; list-style: none; }
+.trend li { display: grid; grid-template-columns: 6rem minmax(2rem,1fr) auto; gap: .5rem; align-items: center; margin: .35rem 0; }
+.trend meter { width: 100%; }
+.stats dd { overflow-wrap: anywhere; }

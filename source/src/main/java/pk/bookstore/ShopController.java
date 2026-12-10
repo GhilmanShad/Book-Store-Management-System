@@ -1,6 +1,8 @@
 package pk.bookstore;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.security.Principal;
 import java.util.UUID;
 import java.util.List;
@@ -21,9 +23,11 @@ public class ShopController {
     private final JdbcTemplate db;
     private final Inventory inventory;
     private final BillingRepository billing;
+    private final DashboardRepository dashboard;
+    private final Clock clock;
     private final BCryptPasswordEncoder passwords;
-    public ShopController(JdbcTemplate db, Inventory inventory, BCryptPasswordEncoder passwords, BillingRepository billing) {
-        this.db=db; this.inventory=inventory; this.passwords=passwords; this.billing=billing;
+    public ShopController(JdbcTemplate db, Inventory inventory, BCryptPasswordEncoder passwords, BillingRepository billing, DashboardRepository dashboard, Clock clock) {
+        this.db=db; this.inventory=inventory; this.passwords=passwords; this.billing=billing; this.dashboard=dashboard; this.clock=clock;
     }
     @GetMapping("/login")
     String login() {
@@ -45,11 +49,16 @@ public class ShopController {
         long copiesInStock = books.stream().mapToLong(book -> ((Number) book.get("stock")).longValue()).sum();
         long openOrders = orders.stream().filter(order ->
             ((Number) order.get("ordered")).intValue() > ((Number) order.get("received")).intValue()).count();
+        var today = LocalDate.now(clock);
+        m.addAttribute("metrics", dashboard.totals(today));
+        m.addAttribute("bestSellers", dashboard.bestSellers());
+        m.addAttribute("dailyTrend", dashboard.dailySales(today));
+        m.addAttribute("monthlyTrend", dashboard.monthlySales(today));
+        m.addAttribute("distribution", dashboard.stockDistribution());
         m.addAttribute("books", books);
         m.addAttribute("orders", orders);
         m.addAttribute("sales", sales);
         m.addAttribute("invoices", billing.history());
-        m.addAttribute("recentSales", sales.stream().limit(4).toList());
         m.addAttribute("copiesInStock", copiesInStock);
         m.addAttribute("openOrders", openOrders);
         m.addAttribute("lowStock", books.stream().filter(book -> "Low Stock".equals(book.get("stock_status"))).toList());
