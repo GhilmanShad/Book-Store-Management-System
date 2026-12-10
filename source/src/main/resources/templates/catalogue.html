@@ -55,7 +55,7 @@
               <td class="catalogue-wide" th:text="${b.publisher}"></td>
               <td class="catalogue-wide" th:text="${b.edition_label == '' ? '—' : b.edition_label}"></td>
               <td class="numeric" th:text="${b.price}"></td>
-              <td><span class="stock" th:classappend="${b.stock == 0 ? 'out-of-stock' : ''}" th:text="${b.stock}"></span></td>
+              <td><span class="stock" th:classappend="${b.stock == 0 ? 'out-of-stock' : ''}" th:text="${b.stock}"></span><small th:text="${b.stock_status}"></small></td>
             </tr>
           </tbody>
         </table>

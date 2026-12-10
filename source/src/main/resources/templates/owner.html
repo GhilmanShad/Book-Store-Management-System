@@ -34,6 +34,17 @@
         <div><dt>Open purchase orders</dt><dd th:text="${openOrders}"></dd></div>
       </dl>
 
+      <section class="operation-card" aria-label="Stock alerts">
+        <h2>Stock alerts</h2>
+        <a class="button secondary" href="#purchasing">Create a restock order</a>
+        <h3 th:text="${'Low stock (' + lowStock.size() + ')'}"></h3>
+        <p th:if="${lowStock.isEmpty()}">No editions are at their minimum.</p>
+        <ul><li th:each="book : ${lowStock}"
+                th:text="${book.title + ' ' + book.edition_label + ' · ' + book.stock + ' left, minimum ' + book.min_stock}"></li></ul>
+        <h3 th:text="${'Out of stock (' + outOfStock.size() + ')'}"></h3>
+        <p th:if="${outOfStock.isEmpty()}">No editions are out of stock.</p>
+        <ul><li th:each="book : ${outOfStock}" th:text="${book.title + ' ' + book.edition_label}"></li></ul>
+      </section>
       <div class="overview-columns">
         <section class="overview-card" aria-labelledby="recent-heading">
           <div class="card-heading">
@@ -188,7 +199,8 @@
           <label>Edition (if known)<input name="edition" type="text" maxlength="80"></label>
           <label>Price in PKR<input name="price" type="number" required min="0" step="0.01"></label>
           <label>Opening stock<input name="opening" type="number" required min="0" value="0"></label>
-          <button>Add edition</button>
+          <label>Minimum stock<input type="number" name="minimum" min="0" value="5" required></label>
+        <button>Add edition</button>
         </form>
       </details>
       <article>
@@ -223,6 +235,7 @@
                     <label>Publisher<input name="publisher" type="text" required maxlength="160" th:value="${r.publisher}"></label>
                     <label>Edition (if known)<input name="edition" type="text" maxlength="80" th:value="${r.edition_label}"></label>
                     <label>Price in PKR<input name="price" type="number" required min="0" step="0.01" th:value="${r.price}"></label>
+                    <label>Minimum stock<input type="number" name="minimum" min="0" th:value="${r.min_stock}" required></label>
                     <button>Save edition</button>
                   </form>
                 </details>

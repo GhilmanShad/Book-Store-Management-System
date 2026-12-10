@@ -218,4 +218,17 @@ class BookstoreTest {
             FROM customer_return r JOIN sale s ON s.id=r.sale_id WHERE s.invoice_id=?
             """, BigDecimal.class, invoice));
     }
+
+    @Test void stockAlertsTrackThresholdBoundariesAndReturns() {
+        inventory.sell(edition, 5, UUID.randomUUID());
+        assertEquals("Low Stock", stockStatus());
+        inventory.acceptReturn(sale(), 1, UUID.randomUUID());
+        assertEquals("In Stock", stockStatus());
+        inventory.sell(edition, 6, UUID.randomUUID());
+        assertEquals("Out of Stock", stockStatus());
+    }
+
+    private String stockStatus() {
+        return db.queryForObject("SELECT stock_status FROM edition_availability WHERE id=?", String.class, edition);
+    }
 }

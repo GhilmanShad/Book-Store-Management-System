@@ -32,7 +32,7 @@ public class ShopController {
     @GetMapping("/")
     String catalogue(@RequestParam(defaultValue="") String q, Model model, Principal principal) {
         String query=q.strip();
-        model.addAttribute("books",db.queryForList("SELECT * FROM edition WHERE LOCATE(LOWER(?),LOWER(title))>0 OR LOCATE(LOWER(?),LOWER(author))>0 OR ?='' ORDER BY title,edition_label",query,query,query));
+        model.addAttribute("books",db.queryForList("SELECT * FROM edition_availability WHERE LOCATE(LOWER(?),LOWER(title))>0 OR LOCATE(LOWER(?),LOWER(author))>0 OR ?='' ORDER BY title,edition_label",query,query,query));
         model.addAttribute("owner",db.queryForObject("SELECT role FROM staff WHERE username=?",String.class,principal.getName()).equals("OWNER"));
         model.addAttribute("q",query);
         return "catalogue";
@@ -52,6 +52,8 @@ public class ShopController {
         m.addAttribute("recentSales", sales.stream().limit(4).toList());
         m.addAttribute("copiesInStock", copiesInStock);
         m.addAttribute("openOrders", openOrders);
+        m.addAttribute("lowStock", books.stream().filter(book -> "Low Stock".equals(book.get("stock_status"))).toList());
+        m.addAttribute("outOfStock", books.stream().filter(book -> "Out of Stock".equals(book.get("stock_status"))).toList());
         m.addAttribute("staff",db.queryForList("SELECT id,username,full_name FROM staff WHERE role='EMPLOYEE' ORDER BY full_name"));
         m.addAttribute("suppliers",db.queryForList("SELECT * FROM supplier ORDER BY name"));
         m.addAttribute("offers",db.queryForList("SELECT s.name,e.title,e.edition_label FROM supplier_edition x JOIN supplier s ON s.id=x.supplier_id JOIN edition e ON e.id=x.edition_id ORDER BY s.name,e.title,e.edition_label"));
@@ -70,7 +72,7 @@ public class ShopController {
     }
 
     private List<Map<String, Object>> editionList() {
-        return db.queryForList("SELECT * FROM edition ORDER BY title,edition_label");
+        return db.queryForList("SELECT * FROM edition_availability ORDER BY title,edition_label");
     }
 
     private List<Map<String, Object>> saleList() {
@@ -87,18 +89,18 @@ public class ShopController {
 
     @PostMapping("/owner/book")
     String book(@RequestParam String title,@RequestParam String author,@RequestParam String publisher,
-                @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price,@RequestParam int opening) {
-        if(opening<0 || edition.length()>80) throw new IllegalArgumentException("Check opening stock and edition label.");
-        db.update("INSERT INTO edition(title,author,publisher,edition_label,price,stock) VALUES(?,?,?,?,?,?)",
-            Rules.text(title,200),Rules.text(author,160),Rules.text(publisher,160),edition.strip(),Rules.price(price),opening);
+                @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price,@RequestParam int opening, @RequestParam(defaultValue="5") int minimum) {
+        if(opening<0 || minimum<0 || edition.length()>80) throw new IllegalArgumentException("Check opening stock and edition label.");
+        db.update("INSERT INTO edition(title,author,publisher,edition_label,price,stock,min_stock) VALUES(?,?,?,?,?,?,?)",
+            Rules.text(title,200),Rules.text(author,160),Rules.text(publisher,160),edition.strip(),Rules.price(price),opening,minimum);
         return "redirect:/owner#catalogue";
     }
     @PostMapping("/owner/edit")
     String edit(@RequestParam long id,@RequestParam String title,@RequestParam String author,@RequestParam String publisher,
-                @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price) {
-        if(edition.length()>80) throw new IllegalArgumentException("Edition label is too long.");
-        if(db.update("UPDATE edition SET title=?,author=?,publisher=?,edition_label=?,price=? WHERE id=?",
-            Rules.text(title,200),Rules.text(author,160),Rules.text(publisher,160),edition.strip(),Rules.price(price),id)!=1)
+                @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price, @RequestParam(required=false) Integer minimum) {
+        if(edition.length()>80 || minimum != null && minimum < 0) throw new IllegalArgumentException("Check the edition label and minimum stock.");
+        if(db.update("UPDATE edition SET title=?,author=?,publisher=?,edition_label=?,price=?,min_stock=COALESCE(?,min_stock) WHERE id=?",
+            Rules.text(title,200),Rules.text(author,160),Rules.text(publisher,160),edition.strip(),Rules.price(price),minimum,id)!=1)
             throw new IllegalArgumentException("Edition no longer exists.");
         return "redirect:/owner#catalogue";
     }
