@@ -44,36 +44,62 @@ class PublisherListings {
     private static final Feed PARAMOUNT_COMPUTER = new Feed(false, "https://paramountbooks.com.pk/collections/computer-my-companion", true);
     private static final Feed PARAMOUNT_MEDICAL = new Feed(false, "https://paramountbooks.com.pk/collections/pathology", true);
 
-    private static final List<Feed> OXFORD_CATEGORIES = oxfordCategories();
+    private static final List<Feed> OXFORD_CATEGORIES = categoryLines("oxford-categories.txt").stream()
+        .map(path -> new Feed(true, "https://oup.com.pk/" + path, true)).toList();
+    private static final List<String> PARAMOUNT_CATEGORIES = categoryLines("paramount-categories.txt");
 
-    private static List<Feed> oxfordCategories() {
-        try (var input = PublisherListings.class.getResourceAsStream("/oxford-categories.txt");
+    private static List<String> categoryLines(String file) {
+        try (var input = PublisherListings.class.getResourceAsStream("/" + file);
              var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
                  java.util.Objects.requireNonNull(input), java.nio.charset.StandardCharsets.UTF_8))) {
-            return reader.lines().filter(path -> !path.isBlank() && !path.startsWith("#"))
-                .map(path -> new Feed(true, "https://oup.com.pk/" + path, true)).toList();
+            return reader.lines().filter(path -> !path.isBlank() && !path.startsWith("#")).toList();
         } catch (IOException error) {
-            throw new IllegalStateException("Cannot read Oxford catalogue categories", error);
+            throw new IllegalStateException("Cannot read publisher categories from " + file, error);
         }
     }
 
     private static List<Feed> oxfordGroup(String prefix, Feed... first) {
-        return java.util.stream.Stream.concat(java.util.Arrays.stream(first), OXFORD_CATEGORIES.stream()
-            .filter(feed -> feed.url().startsWith("https://oup.com.pk/" + prefix))).distinct().toList();
+        return combine(List.of(first), OXFORD_CATEGORIES.stream()
+            .filter(feed -> feed.url().startsWith("https://oup.com.pk/" + prefix)).toList());
+    }
+
+    private static List<Feed> paramountGroup(String category) {
+        return PARAMOUNT_CATEGORIES.stream().filter(line -> line.startsWith(category))
+            .map(line -> new Feed(false, "https://paramountbooks.com.pk" + line.substring(line.indexOf(' ') + 1), true))
+            .toList();
+    }
+
+    private static List<Feed> combine(List<Feed> first, List<Feed> second) {
+        return java.util.stream.Stream.concat(first.stream(), second.stream()).distinct().toList();
+    }
+
+    private static List<Feed> allCategories() {
+        var paramount = paramountGroup("");
+        var extra = new ArrayList<Feed>();
+        // Alternate publishers while bringing additional categories into the index.
+        for (int index = 0; index < OXFORD_CATEGORIES.size(); index++) {
+            if (index < paramount.size()) extra.add(paramount.get(index));
+            extra.add(OXFORD_CATEGORIES.get(index));
+        }
+        return combine(List.of(OXFORD_AMAZING_SCIENCE, OXFORD_SCIENCE, OXFORD_FEATURED, OXFORD_SCHOOL,
+            OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE, PARAMOUNT_GENERAL,
+            PARAMOUNT_READERS, PARAMOUNT_COMPUTER, PARAMOUNT_MEDICAL), extra);
     }
 
     enum Section {
-        ALL("All categories", oxfordGroup("", OXFORD_AMAZING_SCIENCE, OXFORD_SCIENCE, OXFORD_FEATURED,
-            OXFORD_SCHOOL, OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE,
-            PARAMOUNT_GENERAL, PARAMOUNT_READERS, PARAMOUNT_COMPUTER, PARAMOUNT_MEDICAL)),
-        GENERAL("Featured and general", List.of(OXFORD_FEATURED, OXFORD_ACADEMIC, PARAMOUNT_GENERAL)),
-        SCHOOL("School textbooks", oxfordGroup("school-textbooks", OXFORD_AMAZING_SCIENCE)),
-        READERS("Children’s books", oxfordGroup("children-sbooks", PARAMOUNT_READERS)),
+        ALL("All categories", allCategories()),
+        GENERAL("Featured and general", combine(List.of(OXFORD_FEATURED, OXFORD_ACADEMIC, PARAMOUNT_GENERAL),
+            paramountGroup("GENERAL"))),
+        SCHOOL("School textbooks", combine(oxfordGroup("school-textbooks", OXFORD_AMAZING_SCIENCE),
+            paramountGroup("SCHOOL"))),
+        READERS("Children’s books", combine(oxfordGroup("children-sbooks", PARAMOUNT_READERS),
+            paramountGroup("READERS"))),
         ACADEMIC("Higher education and academic", oxfordGroup("academic-generalbooks")),
         REFERENCES("Dictionaries and references", oxfordGroup("dictionaries-references")),
         AQA("OxfordAQA", oxfordGroup("oxfordaqa")),
-        COMPUTER("Computer books", oxfordGroup("school-textbooks/computer-studies", PARAMOUNT_COMPUTER)),
-        MEDICINE("Medical books", List.of(OXFORD_MEDICINE, PARAMOUNT_MEDICAL));
+        COMPUTER("Computer books", oxfordGroup("school-textbooks/computer-studies", PARAMOUNT_COMPUTER,
+            new Feed(false, "https://paramountbooks.com.pk/collections/computer", true))),
+        MEDICINE("Medical books", combine(List.of(OXFORD_MEDICINE, PARAMOUNT_MEDICAL), paramountGroup("MEDICINE")));
 
         final String label;
         final List<Feed> feeds;

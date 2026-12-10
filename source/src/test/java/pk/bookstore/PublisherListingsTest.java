@@ -61,6 +61,17 @@ class PublisherListingsTest {
         }
     }
 
+    @Test void includesEveryParamountCategoryInItsMatchingSearchFilter() {
+        var all = PublisherListings.Section.ALL.feeds;
+        for (var section : List.of(PublisherListings.Section.GENERAL, PublisherListings.Section.SCHOOL,
+            PublisherListings.Section.READERS, PublisherListings.Section.MEDICINE)) {
+            var categories = section.feeds.stream().filter(feed -> !feed.oxford())
+                .filter(feed -> !feed.url().endsWith("/all")).toList();
+            assertEquals(10, categories.size(), section.name());
+            assertTrue(all.containsAll(categories), section.name());
+        }
+    }
+
     @Test void extractsTitlesAndPkrFromOxfordCatalogueCards() {
         var url = "https://oup.com.pk/children-sbooks/readers.html";
         var page = Jsoup.parse("""
