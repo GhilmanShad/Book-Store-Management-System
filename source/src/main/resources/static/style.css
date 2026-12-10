@@ -350,7 +350,6 @@ small { display: block; color: var(--muted); font-size: .84rem; }
 .publisher-search form > label:first-child { flex: 3 1 220px; }
 .publisher-search .error { margin: .7rem 0 0; }
 .publisher-notice { margin: 0 1rem .7rem; }
-.publisher-pagination { display: flex; gap: .5rem; padding: .85rem 1rem; }
 .publisher-quote h2 { font-size: 1.55rem; }
 .publisher-quote { scroll-margin-top: .75rem; }
 .publisher-quote h3, .publisher-quote .error { margin-top: .6rem; }

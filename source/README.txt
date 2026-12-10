@@ -19,7 +19,7 @@ Features: title/author search, per-edition prices and stock, staff management, s
 
 Source and tests: source/src. Seed sources: database/README.md. Deployment and backup: deployment/README.md. Course notes: report/. Sole student member: Ghilman Shad Ali. Contribution: selection of the bookstore and definition of its business requirements.
 
-Live publisher prices are available under Owner desk > Publisher catalogue. Browse or search the supported public catalogue categories from Oxford University Press Pakistan and Paramount Books. Results show the publisher’s listed PKR price and time checked. Open Book details to recheck the official product page and see any additional edition information. The lookup requires internet access.
+Live publisher prices are available under Owner desk > Publisher catalogue. Browse or search the supported public catalogue categories from Oxford University Press Pakistan and Paramount Books. Bookstore combines up to three pages from each supported listing and shows the publisher’s listed PKR price and time checked. Open Book details to recheck the official product page and see any additional edition information. The lookup requires internet access.
 
 Verification on 6 December 2026: all seven Spring/H2 integration tests and browser cases A–E passed. Automation used isolated H2 databases. Case D verified a file-backed store restart and recovery to a separate directory. See tests/Acceptance-results.md and tests/evidence from the project root. The report and independent review records are part of the coursework package.
 

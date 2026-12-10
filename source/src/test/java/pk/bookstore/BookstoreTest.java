@@ -119,13 +119,18 @@ class BookstoreTest {
         var book = new PublisherCatalogue.Quote("Oxford Handbook of Ophthalmology", "", "", "Fourth Edition",
             "Oxford University Press Pakistan", "https://oup.com.pk/oxford-handbook-of-ophthalmology-fourth-edition.html",
             new BigDecimal("4225.00"), LocalDateTime.of(2026, 12, 6, 10, 30));
-        when(publisherListings.find(PublisherListings.Section.ALL, "Ophthalmology", 1))
-            .thenReturn(new PublisherListings.Result(List.of(book), false, true));
-        web.perform(get("/owner/publishers").param("q", "Ophthalmology").with(user("owner").roles("OWNER")))
+        when(publisherListings.find(PublisherListings.Section.ALL, "Ophthalmology"))
+            .thenReturn(new PublisherListings.Result(List.of(book), false));
+        var publishers = web.perform(get("/owner/publishers").param("q", "Ophthalmology").param("page", "2")
+                .with(user("owner").roles("OWNER")))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Oxford Handbook of Ophthalmology")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("PKR 4225.00")))
-            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("type=\"url\""))));
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("type=\"url\""))))
+            .andReturn();
+        var publisherPage = org.jsoup.Jsoup.parse(publishers.getResponse().getContentAsString());
+        assertEquals("1 title", publisherPage.selectFirst(".result-count").text());
+        assertNull(publisherPage.selectFirst("a[href*='page=']"));
         var catalogue = web.perform(get("/").param("q","Hamida").with(user("owner").roles("OWNER")))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Khyber Pakhtunkhwa"))).andReturn();

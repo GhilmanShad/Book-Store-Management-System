@@ -1,10 +1,13 @@
 package pk.bookstore;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.Instant;
+import java.util.List;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,21 @@ class PublisherListingsTest {
     private final LocalDateTime checked = LocalDateTime.of(2026, 12, 6, 9, 30);
 
     @AfterEach void stopRequests() { listings.stop(); }
+
+    @Test void searchIncludesMatchesFromLaterPublisherListings() {
+        var source = PublisherListings.Section.COMPUTER.feeds.get(0);
+        var book = new PublisherCatalogue.Quote("Example Reader", "Test Author", "", "", "Paramount Books",
+            "https://paramountbooks.com.pk/products/example-reader", new BigDecimal("100.00"), checked);
+        var search = spy(listings);
+        try {
+            doReturn(new PublisherListings.Listing(List.of(), true, false, Instant.MAX)).when(search).load(source, 1);
+            doReturn(new PublisherListings.Listing(List.of(book), false, false, Instant.MAX)).when(search).load(source, 2);
+            assertEquals(List.of(book), search.find(PublisherListings.Section.COMPUTER, "Example Reader").books());
+            verify(search, never()).load(source, 3);
+        } finally {
+            search.stop();
+        }
+    }
 
     @Test void extractsTitlesAndPkrFromOxfordCatalogueCards() {
         var url = "https://oup.com.pk/children-sbooks/readers.html";

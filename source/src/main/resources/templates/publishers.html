@@ -55,10 +55,10 @@
     <section class="catalogue-results" aria-labelledby="publisher-results">
       <div class="card-heading">
         <h2 id="publisher-results" th:text="${q.isBlank() ? 'Browse publisher books' : 'Search results'}"></h2>
-        <span class="result-count" th:text="${'Catalogue page ' + page}"></span>
+        <span class="result-count" th:text="${results.books.size() + (results.books.size() == 1 ? ' title' : ' titles')}"></span>
       </div>
       <p class="status publisher-notice" th:if="${results.partial}">Some publisher listings could not be loaded. Available results are shown below.</p>
-      <p class="empty" th:if="${results.books.isEmpty()}">No matching books on these catalogue pages. Try different search terms, another category, or the next page.</p>
+      <p class="empty" th:if="${results.books.isEmpty()}">No matching books found. Try a shorter title, the author’s name, an ISBN, or another category.</p>
       <article th:unless="${results.books.isEmpty()}">
         <table class="publisher-table">
           <thead><tr>
@@ -81,19 +81,13 @@
                 <small th:text="${#temporals.format(book.checkedAt, 'HH:mm') + ' PKT'}"></small>
               </td>
               <td>
-                <a th:if="${book.productPageCheckable}" th:href="@{/owner/publishers(q=${q},section=${section.name()},page=${page},product=${book.source})} + '#price'">Book details <span aria-hidden="true">→</span></a>
+                <a th:if="${book.productPageCheckable}" th:href="@{/owner/publishers(q=${q},section=${section.name()},product=${book.source})} + '#price'">Book details <span aria-hidden="true">→</span></a>
                 <span th:unless="${book.productPageCheckable}">Catalogue listing</span>
               </td>
             </tr>
           </tbody>
         </table>
       </article>
-      <nav class="publisher-pagination" aria-label="Publisher catalogue pages" th:if="${page > 1 or results.next}">
-        <a class="button secondary" th:if="${page > 1}"
-           th:href="@{/owner/publishers(q=${q},section=${section.name()},page=${page - 1})}">Previous page</a>
-        <a class="button secondary" th:if="${results.next}"
-           th:href="@{/owner/publishers(q=${q},section=${section.name()},page=${page + 1})}">Next page</a>
-      </nav>
     </section>
   </main>
 </body>

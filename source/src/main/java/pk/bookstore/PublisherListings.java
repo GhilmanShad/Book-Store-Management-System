@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 class PublisherListings {
-    static final int MAX_PAGE = 100;
+    private static final int PAGES_PER_LISTING = 3;
     private static final Pattern AUTHOR = Pattern.compile("(?i)\\bAuthor:\\s*(.*?)\\s*(?:ISBN|Publisher|Category):");
     private static final Pattern ISBN = Pattern.compile("(?i)\\bISBN:\\s*([0-9X-]{10,17})(?![0-9X-])");
     private static final Pattern OXFORD_LISTING_ONLY = Pattern.compile(
@@ -64,7 +64,7 @@ class PublisherListings {
         }
     }
 
-    record Result(List<PublisherCatalogue.Quote> books, boolean partial, boolean next) {}
+    record Result(List<PublisherCatalogue.Quote> books, boolean partial) {}
     record Listing(List<PublisherCatalogue.Quote> books, boolean next, boolean unavailable, Instant expires) {}
 
     private final Clock clock;
@@ -80,28 +80,24 @@ class PublisherListings {
     @PreDestroy
     void stop() { requests.shutdownNow(); }
 
-    Result find(Section section, String query, int page) {
-        List<Feed> feeds = section == Section.ALL && page == 1 && query.isBlank()
+    Result find(Section section, String query) {
+        List<Feed> feeds = section == Section.ALL && query.isBlank()
             ? Section.GENERAL.feeds : section.feeds;
-        var pending = feeds.stream().filter(feed -> page == 1 || feed.paginated())
-            .map(feed -> CompletableFuture.supplyAsync(() -> load(feed, page), requests)).toList();
+        var pending = feeds.stream()
+            .map(feed -> CompletableFuture.supplyAsync(() -> searchFeed(feed, query), requests)).toList();
 
         Map<String, PublisherCatalogue.Quote> results = new LinkedHashMap<>();
         boolean partial = false;
-        boolean next = false;
         for (var task : pending) {
-            Listing listing = task.join();
-            partial |= listing.unavailable();
-            next |= listing.next();
+            Result listing = task.join();
+            partial |= listing.partial();
             for (var book : listing.books()) {
-                if (matches(book, query)) {
-                    String key = book.isbn().isBlank() ? book.source() : book.publisher() + ":" + book.isbn();
-                    results.merge(key, book, (first, other) -> first.price() == null ? other : first);
-                }
+                String key = book.isbn().isBlank() ? book.source() : book.publisher() + ":" + book.isbn();
+                results.merge(key, book, (first, other) -> first.price() == null ? other : first);
             }
         }
 
-        if (section == Section.ALL && page == 1 && !query.isBlank() && results.isEmpty()) {
+        if (section == Section.ALL && !query.isBlank() && results.isEmpty()) {
             for (var book : catalogue.search(query).stream().limit(2).toList()) {
                 try {
                     var quote = catalogue.fetch(book.url());
@@ -111,10 +107,22 @@ class PublisherListings {
                 }
             }
         }
-        return new Result(List.copyOf(results.values()), partial, page < MAX_PAGE && next);
+        return new Result(List.copyOf(results.values()), partial);
     }
 
-    private Listing load(Feed feed, int page) {
+    private Result searchFeed(Feed feed, String query) {
+        var books = new ArrayList<PublisherCatalogue.Quote>();
+        boolean unavailable = false;
+        for (int page = 1; page <= PAGES_PER_LISTING; page++) {
+            Listing listing = load(feed, page);
+            unavailable |= listing.unavailable();
+            listing.books().stream().filter(book -> matches(book, query)).forEach(books::add);
+            if (!listing.next()) break;
+        }
+        return new Result(List.copyOf(books), unavailable);
+    }
+
+    Listing load(Feed feed, int page) {
         String url = feed.pageUrl(page);
         return cache.compute(url, (source, saved) -> {
             if (saved != null && saved.expires().isAfter(clock.instant())) return saved;
