@@ -22,7 +22,6 @@ class PublisherImport implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!listings.isEmpty()) return;
         try {
             continueImport();
         } catch (RuntimeException problem) {

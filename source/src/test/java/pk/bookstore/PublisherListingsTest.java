@@ -53,6 +53,7 @@ class PublisherListingsTest {
               <a class="product-item-photo" href="/readers/demo-book.html"></a>
               <div class="product_title"><a>Example Reader Third Edition</a></div>
               <div class="author_name">Demo Author</div>
+              <form data-product-sku="9789697342952"></form>
               <span data-price-type="finalPrice" data-price-amount="1020"><span class="price">PKR 1,020</span></span>
             </div>
             <div class="page_nav"><a title="Next" href="?p=2">Next</a></div>
@@ -60,6 +61,7 @@ class PublisherListingsTest {
         var listing = listings.parse(new PublisherListings.Feed(true, url, true), page, checked);
         var book = listing.books().get(0);
         assertEquals("Third Edition", book.edition());
+        assertEquals("9789697342952", book.isbn());
         assertEquals("https://oup.com.pk/readers/demo-book.html", book.source());
         assertEquals(new BigDecimal("1020.00"), book.price());
         assertTrue(listing.next());

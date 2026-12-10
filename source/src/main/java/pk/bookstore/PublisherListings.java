@@ -32,6 +32,9 @@ class PublisherListings {
 
     private static final Feed OXFORD_FEATURED = new Feed(true, "https://oup.com.pk/book-store", false);
     private static final Feed OXFORD_SCHOOL = new Feed(true, "https://oup.com.pk/school-textbooks.html", true);
+    private static final Feed OXFORD_SCIENCE = new Feed(true, "https://oup.com.pk/school-textbooks/science.html", true);
+    private static final Feed OXFORD_AMAZING_SCIENCE = new Feed(true,
+        "https://oup.com.pk/school-textbooks/science/new-amazing-science.html", true);
     private static final Feed OXFORD_CHILDREN = new Feed(true, "https://oup.com.pk/children-sbooks.html", true);
     private static final Feed OXFORD_ACADEMIC = new Feed(true, "https://oup.com.pk/academic-generalbooks.html", true);
     private static final Feed OXFORD_READERS = new Feed(true, "https://oup.com.pk/children-sbooks/readers.html", true);
@@ -42,10 +45,10 @@ class PublisherListings {
     private static final Feed PARAMOUNT_MEDICAL = new Feed(false, "https://paramountbooks.com.pk/collections/pathology", true);
 
     enum Section {
-        ALL("All categories", List.of(OXFORD_FEATURED, OXFORD_SCHOOL, OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE,
+        ALL("All categories", List.of(OXFORD_AMAZING_SCIENCE, OXFORD_SCIENCE, OXFORD_FEATURED, OXFORD_SCHOOL, OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE,
             PARAMOUNT_GENERAL, PARAMOUNT_READERS, PARAMOUNT_COMPUTER, PARAMOUNT_MEDICAL)),
         GENERAL("Featured and general", List.of(OXFORD_FEATURED, OXFORD_ACADEMIC, PARAMOUNT_GENERAL)),
-        SCHOOL("School textbooks", List.of(OXFORD_SCHOOL)),
+        SCHOOL("School textbooks", List.of(OXFORD_SCHOOL, OXFORD_SCIENCE, OXFORD_AMAZING_SCIENCE)),
         READERS("Children’s books", List.of(OXFORD_CHILDREN, OXFORD_READERS, PARAMOUNT_READERS)),
         COMPUTER("Computer books", List.of(PARAMOUNT_COMPUTER)),
         MEDICINE("Medical books", List.of(OXFORD_MEDICINE, PARAMOUNT_MEDICAL));
@@ -158,10 +161,6 @@ class PublisherListings {
         return new SyncSummary(pages, failures, isComplete(section));
     }
 
-    boolean isEmpty() {
-        return !Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM publisher_listing)", Boolean.class));
-    }
-
     boolean isComplete(Section section) {
         return section.feeds.stream().allMatch(feed -> db.queryForObject(
             "SELECT COUNT(*) FROM publisher_import WHERE feed=? AND next_page=0", Integer.class, feed.url()) == 1);
@@ -195,7 +194,11 @@ class PublisherListings {
 
             String description = PublisherCatalogue.text(card.selectFirst(".item-description"));
             String author = feed.oxford() ? PublisherCatalogue.text(card.selectFirst(".author_name")) : extract(AUTHOR, description);
+            Element sku = card.selectFirst("[data-product-sku]");
             String isbn = extract(ISBN, description);
+            if (feed.oxford() && sku != null && sku.attr("data-product-sku").matches("(?:978|979)[0-9]{10}")) {
+                isbn = sku.attr("data-product-sku");
+            }
             BigDecimal price = listingPrice(feed, card);
             books.add(new PublisherCatalogue.Quote(title, author, isbn, PublisherCatalogue.editionIn(title),
                 feed.oxford() ? PublisherCatalogue.OXFORD : PublisherCatalogue.PARAMOUNT, source, price, checkedAt));
