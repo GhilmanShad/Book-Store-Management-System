@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock history | Bookstore</title><link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="desk">
+  <aside th:replace="~{owner-sidebar :: sidebar(true, 'stock')}"></aside>
+  <main class="desk-main printable">
+    <h1 class="workspace-title">Stock history</h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="status" role="status" th:if="${message}" th:text="${message}"></p>
+    <section class="operation-card">
+      <h2>Correct the physical count</h2>
+      <form class="line" th:action="@{/owner/stock/adjust}" method="post">
+        <input type="hidden" name="token" th:value="${@formKeys.next()}">
+        <label>Edition<select name="edition" required><option value="">Choose an edition</option>
+          <option th:each="b : ${books}" th:value="${b.id}"
+                  th:text="${b.title + ' · ' + b.author + ' ' + b.edition_label + ' (' + b.stock + ' in stock)'}"></option></select></label>
+        <label>Counted copies<input name="counted" type="number" min="0" required></label>
+        <label>Reason<input name="reason" maxlength="240" required></label>
+        <button type="submit">Save adjustment</button>
+      </form>
+    </section>
+    <section class="operation-card">
+      <h2>Filter movements</h2>
+      <form class="line" th:action="@{/owner/stock}" method="get">
+        <label>Edition<select name="edition"><option value="">All editions</option>
+          <option th:each="b : ${books}" th:value="${b.id}" th:selected="${b.id == edition}"
+                  th:text="${b.title + ' · ' + b.author + ' ' + b.edition_label}"></option></select></label>
+        <label>Movement<select name="kind"><option value="">All movement types</option>
+          <option th:each="k : ${kinds}" th:value="${k}" th:text="${k}" th:selected="${k == kind}"></option></select></label>
+        <label>From<input name="from" type="date" th:value="${from}"></label>
+        <label>Through<input name="to" type="date" th:value="${to}"></label>
+        <button type="submit">Apply filters</button>
+      </form>
+      <small>Up to 250 recent matches. Baselines record the known balance at migration.</small>
+      <article class="table-scroll" aria-label="Stock movements">
+        <table>
+          <thead><tr><th>Edition</th><th>Type</th><th>Change</th><th>Before</th><th>After</th><th>Recorded</th><th>Operator</th><th>Reference</th><th>Reason</th></tr></thead>
+          <tbody>
+            <tr th:if="${movements.isEmpty()}"><td colspan="9">No stock movements match.</td></tr>
+            <tr th:each="m : ${movements}">
+              <td th:text="${m.title + ' ' + m.edition_label}"></td><td th:text="${m.kind}"></td>
+              <td th:text="${m.quantity_change ?: '—'}"></td><td th:text="${m.previous_stock ?: '—'}"></td><td th:text="${m.updated_stock}"></td>
+              <td th:text="${m.recorded_at}"></td><td th:text="${m.handled_by ?: '—'}"></td>
+              <td th:switch="${m.kind}">
+                <a th:case="'SALE'" th:href="@{/sales/invoices/{id}(id=${m.source_id})}" th:text="${'INV-' + m.source_id}"></a>
+                <span th:case="'RETURN'" th:text="${'Sale line ' + m.source_id}"></span>
+                <span th:case="'DELIVERY'" th:text="${'Purchase order ' + m.source_id}"></span>
+                <span th:case="*">—</span>
+              </td>
+              <td th:text="${m.reason ?: '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

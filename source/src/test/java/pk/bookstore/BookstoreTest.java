@@ -247,4 +247,56 @@ class BookstoreTest {
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("<meter")));
     }
+
+    @Test void stockLedgerTracksInventoryAndRestrictsAdjustments() throws Exception {
+        inventory.sell(edition, 3, UUID.randomUUID());
+        inventory.acceptReturn(sale(), 1, UUID.randomUUID());
+        db.update("INSERT INTO supplier(name) VALUES(?)", "Movement-" + edition);
+        long supplier = db.queryForObject("SELECT id FROM supplier WHERE name=?", Long.class, "Movement-" + edition);
+        inventory.order(supplier, edition, 5, UUID.randomUUID());
+        long order = db.queryForObject("SELECT id FROM purchase_order WHERE edition_id=?", Long.class, edition);
+        inventory.receive(order, 2, UUID.randomUUID(), "owner");
+        inventory.adjust(edition, 4, "Physical count", "owner", UUID.randomUUID());
+        assertEquals(List.of("SALE", "RETURN", "DELIVERY", "ADJUSTMENT"), db.queryForList(
+            "SELECT kind FROM stock_movement WHERE edition_id=? ORDER BY id", String.class, edition));
+        assertEquals(List.of(7, 8, 10, 4), db.queryForList(
+            "SELECT updated_stock FROM stock_movement WHERE edition_id=? ORDER BY id", Integer.class, edition));
+        assertThrows(IllegalArgumentException.class,
+            () -> inventory.adjust(edition, 0, " ", "owner", UUID.randomUUID()));
+        assertEquals(4, stock());
+        web.perform(get("/owner/stock").with(user("reader").roles("EMPLOYEE"))).andExpect(status().isForbidden());
+        web.perform(post("/owner/stock/adjust").with(user("reader").roles("EMPLOYEE")).with(csrf()))
+            .andExpect(status().isForbidden());
+        String day = LocalDate.now(ZoneId.of("Asia/Karachi")).toString();
+        web.perform(get("/owner/stock").with(user("owner").roles("OWNER")).param("edition", Long.toString(edition))
+            .param("kind", "ADJUSTMENT").param("from", day).param("to", day))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Physical count")));
+    }
+
+    @Test void concurrentSalesCannotOversellOrLeaveAnOrphanMovement() throws Exception {
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = new TestPool()) {
+            java.util.concurrent.Callable<Boolean> purchase = () -> {
+                start.await();
+                try {
+                    inventory.checkout(List.of(edition), List.of(7), UUID.randomUUID(), "reader");
+                    return true;
+                } catch (IllegalArgumentException insufficient) {
+                    return false;
+                }
+            };
+            var one = pool.executor.submit(purchase);
+            var two = pool.executor.submit(purchase);
+            start.countDown();
+            assertNotEquals(one.get(10, java.util.concurrent.TimeUnit.SECONDS), two.get(10, java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertEquals(3, stock());
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM stock_movement WHERE edition_id=?", Integer.class, edition));
+    }
+
+    private static class TestPool implements AutoCloseable {
+        final java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        public void close() { executor.shutdownNow(); }
+    }
 }

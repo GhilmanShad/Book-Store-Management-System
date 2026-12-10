@@ -98,10 +98,8 @@ public class ShopController {
 
     @PostMapping("/owner/book")
     String book(@RequestParam String title,@RequestParam String author,@RequestParam String publisher,
-                @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price,@RequestParam int opening, @RequestParam(defaultValue="5") int minimum) {
-        if(opening<0 || minimum<0 || edition.length()>80) throw new IllegalArgumentException("Check opening stock and edition label.");
-        db.update("INSERT INTO edition(title,author,publisher,edition_label,price,stock,min_stock) VALUES(?,?,?,?,?,?,?)",
-            Rules.text(title,200),Rules.text(author,160),Rules.text(publisher,160),edition.strip(),Rules.price(price),opening,minimum);
+                @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price,@RequestParam int opening, @RequestParam(defaultValue="5") int minimum, Principal user) {
+        inventory.addEdition(title,author,publisher,edition,price,opening,minimum,user.getName());
         return "redirect:/owner#catalogue";
     }
     @PostMapping("/owner/edit")
@@ -154,8 +152,8 @@ public class ShopController {
         inventory.order(supplier,edition,quantity,token); return "redirect:/owner#purchasing";
     }
     @PostMapping("/owner/receive")
-    String receive(@RequestParam long order,@RequestParam int quantity,@RequestParam UUID token) {
-        inventory.receive(order,quantity,token); return "redirect:/owner#purchasing";
+    String receive(@RequestParam long order,@RequestParam int quantity,@RequestParam UUID token, Principal user) {
+        inventory.receive(order,quantity,token,user.getName()); return "redirect:/owner#purchasing";
     }
     @ExceptionHandler({IllegalArgumentException.class,DataIntegrityViolationException.class,EmptyResultDataAccessException.class})
     String error(RuntimeException exception, RedirectAttributes flash, HttpServletRequest request) {
