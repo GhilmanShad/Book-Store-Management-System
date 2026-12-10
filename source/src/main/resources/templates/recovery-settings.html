@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account recovery | Bookstore</title>
+  <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <div class="login-art" aria-hidden="true"></div>
+    <div class="login-content">
+      <div class="brand"><span class="book-mark" aria-hidden="true"></span> Bookstore</div>
+      <h1>Account recovery</h1>
+      <p class="account-intro">Save a one-time recovery code so you can reset your password if you forget it.</p>
+      <p class="error" role="alert" th:if="${recoveryError}" th:text="${recoveryError}"></p>
+      <div class="status recovery-code" role="status" th:if="${recoveryCode}">
+        <p>Save this code somewhere private. It is displayed only here.</p>
+        <code th:text="${recoveryCode}"></code>
+      </div>
+      <p class="account-intro" th:if="${enrolled and recoveryCode == null}">A recovery code is active. Generating a new one invalidates the previous code.</p>
+      <form class="login-form" th:action="@{/account/recovery}" method="post" th:unless="${recoveryCode}">
+        <label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required></label>
+        <button type="submit" th:text="${enrolled ? 'Replace recovery code' : 'Generate recovery code'}">Generate recovery code</button>
+      </form>
+      <p class="account-link"><a th:href="@{/}" href="/">Back to catalogue</a></p>
+    </div>
+  </main>
+</body>
+</html>

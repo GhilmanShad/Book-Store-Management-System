@@ -13,6 +13,7 @@
     <nav aria-label="Main navigation">
       <a class="current" th:href="@{/}" href="/" aria-current="page">Catalogue</a>
       <a th:if="${owner}" th:href="@{/owner}" href="/owner">Owner desk</a>
+      <a th:href="@{/account/recovery}" href="/account/recovery">Account recovery</a>
     </nav>
     <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Sign out</button></form>
   </header>
