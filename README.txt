@@ -19,7 +19,7 @@ Features: title/author search, per-edition prices and stock, staff management, s
 
 Source and tests: source/src. Seed sources: database/README.md. Deployment and backup: deployment/README.md. Course notes: report/. Sole student member: Ghilman Shad Ali. Contribution: selection of the bookstore and definition of its business requirements.
 
-Publisher catalogue: Open Owner desk > Publisher catalogue and click Sync more titles. Each batch saves the next available pages from the supported sources and remembers its progress. Search stored titles by title, author or ISBN. Prices show the last check time, and Book details can check supported pages live. Sync requires internet access. The index covers public listings and never edits shop stock.
+Publisher catalogue: Bookstore loads supported publisher listings automatically at startup and continues in the background. Open Owner desk > Publisher catalogue to search the saved titles. Search stored titles by title, author or ISBN. Prices show the last check time, and Book details can check supported pages live. Sync requires internet access. The index covers public listings and never edits shop stock.
 
 Verification on 6 December 2026: all seven Spring/H2 integration tests and browser cases A–E passed. Automation used isolated H2 databases. Case D verified a file-backed store restart and recovery to a separate directory. See tests/Acceptance-results.md and tests/evidence from the project root. The report and independent review records are part of the coursework package.
 

@@ -19,7 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DuplicateKeyException;
 
 @SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:booktest;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-    "BOOKSTORE_OWNER_PASSWORD=test-owner-secret"})
+    "BOOKSTORE_OWNER_PASSWORD=test-owner-secret", "bookstore.publisher.auto-sync=false"})
 @AutoConfigureMockMvc
 class BookstoreTest {
     @Autowired Inventory inventory;

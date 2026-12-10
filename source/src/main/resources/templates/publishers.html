@@ -32,20 +32,9 @@
       <p class="error" role="alert" th:if="${searchError}" th:text="${searchError}"></p>
     </section>
 
-    <section class="operation-card" aria-label="Update publisher index">
-      <form class="line" th:action="@{/owner/publishers/sync}" method="post">
-        <input type="hidden" name="section" th:value="${section.name()}">
-        <input type="hidden" name="q" th:value="${q}">
-        <input type="hidden" name="restart" th:value="${importComplete}">
-        <button class="secondary" type="submit" th:text="${importComplete ? 'Start a fresh sync' : 'Sync more titles'}"></button>
-      </form>
-      <small>Each sync imports the next set of available publisher listings for the selected category.</small>
-      <p class="status" role="status" th:if="${sync != null}">
-        <span th:text="${sync.pages + ' listings imported.'}"></span>
-        <span th:if="${sync.failures > 0}">Some listings could not be reached. Run sync again to retry them.</span>
-        <span th:if="${sync.complete}">All supported listings in this category have been checked.</span>
-      </p>
-    </section>
+    <p class="account-import status" role="status" th:if="${autoImport and !importComplete}">
+      Publisher listings are loading in the background. Saved titles are searchable now.
+    </p>
 
     <section class="operation-card publisher-quote" th:if="${quote != null or lookupError != null}" aria-labelledby="quote-heading" id="price">
       <h2 id="quote-heading">Live price check</h2>
@@ -72,7 +61,7 @@
         <h2 id="publisher-results" th:text="${q.isBlank() ? 'Browse publisher books' : 'Search results'}"></h2>
         <span class="result-count" th:text="${results.total + (results.total == 1 ? ' title' : ' titles')}"></span>
       </div>
-      <p class="empty" th:if="${results.books.isEmpty()}">No matching titles in the local catalogue. Try another search or sync more titles.</p>
+      <p class="empty" th:if="${results.books.isEmpty()}">No matching titles in the local catalogue. Try another search or category.</p>
       <p class="empty" th:if="${results.total > results.books.size()}">Showing the first 150 matches. Search by title, author or ISBN to narrow the list.</p>
       <article th:unless="${results.books.isEmpty()}">
         <table class="publisher-table">

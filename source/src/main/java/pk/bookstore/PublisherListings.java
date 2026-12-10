@@ -124,10 +124,7 @@ class PublisherListings {
     }
 
     @Transactional
-    synchronized SyncSummary sync(Section section, boolean restart) {
-        if (restart) {
-            for (Feed feed : section.feeds) db.update("DELETE FROM publisher_import WHERE feed=?", feed.url());
-        }
+    SyncSummary sync(Section section) {
         var cursors = new LinkedHashMap<Feed, Integer>();
         for (Feed feed : section.feeds) {
             var saved = db.queryForList("SELECT next_page FROM publisher_import WHERE feed=?", Integer.class, feed.url());
@@ -159,6 +156,10 @@ class PublisherListings {
             pages++;
         }
         return new SyncSummary(pages, failures, isComplete(section));
+    }
+
+    boolean isEmpty() {
+        return !Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM publisher_listing)", Boolean.class));
     }
 
     boolean isComplete(Section section) {

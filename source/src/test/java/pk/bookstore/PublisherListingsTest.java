@@ -33,12 +33,12 @@ class PublisherListingsTest {
         try {
             doReturn(new PublisherListings.Listing(List.of(), true, false, Instant.MAX)).when(importer).load(source, 1);
             doReturn(new PublisherListings.Listing(List.of(book), false, false, Instant.MAX)).when(importer).load(source, 2);
-            assertFalse(importer.sync(section, false).complete());
+            assertFalse(importer.sync(section).complete());
             assertTrue(search.find(section, "Example Reader").books().isEmpty());
-            assertTrue(importer.sync(section, false).complete());
+            assertTrue(importer.sync(section).complete());
             assertEquals(List.of(book), search.find(section, "Example Reader").books());
             assertEquals(1, search.find(section, "978-9692105361").total());
-            assertEquals(0, importer.sync(section, false).pages());
+            assertEquals(0, importer.sync(section).pages());
             assertEquals(20, db.queryForObject("SELECT stock FROM edition WHERE title LIKE 'Paramount Computer%'", Integer.class));
         } finally {
             importer.stop();
