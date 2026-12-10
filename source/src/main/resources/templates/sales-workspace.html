@@ -1,0 +1,76 @@
+<section th:fragment="salesWorkspace" class="workspace" id="sales" aria-labelledby="sales-heading">
+      <h2 class="workspace-title" id="sales-heading" tabindex="-1">Sales and returns</h2>
+      <div class="operation-card">
+        <h3>Record an in-store sale</h3>
+        <form class="line" th:action="@{/owner/sell}" method="post">
+          <input type="hidden" name="token" th:value="${@formKeys.next()}">
+          <label>Book edition<select required name="edition"><option value="">Choose…</option><option th:each="r : ${books}" th:value="${r.id}" th:text="${r.title + ' · ' + r.author + ' ' + r.edition_label + ' (#' + r.id + ')'}"></option></select></label>
+          <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
+          <button>Record sale</button>
+        </form>
+      </div>
+      <h3>Sales history</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Sale</th>
+              <th>Date</th>
+              <th>Book</th>
+              <th>Sold</th>
+              <th>Unit price (PKR)</th>
+              <th>Returned</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${sales.isEmpty()}">
+              <td class="empty" colspan="7">No sales recorded yet.</td>
+            </tr>
+            <tr th:each="r : ${sales}">
+              <td th:text="${r.id}"></td>
+              <td th:text="${r.sold_on}"></td>
+              <td th:text="${r.title + ' ' + r.edition_label}"></td>
+              <td th:text="${r.quantity}"></td>
+              <td th:text="${r.unit_price}"></td>
+              <td th:text="${r.returned}"></td>
+              <td>
+                <details>
+                  <summary>Return copies</summary>
+                  <form class="line" th:action="@{/owner/return}" method="post">
+                    <input type="hidden" name="token" th:value="${@formKeys.next()}">
+                    <input type="hidden" name="sale" th:value="${r.id}">
+                    <label>Copies<input name="quantity" type="number" required min="1" step="1"></label>
+                    <button>Accept return</button>
+                  </form>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+      <h3>Returns history</h3>
+      <article>
+        <table>
+          <thead>
+            <tr>
+              <th>Sale</th>
+              <th>Return date</th>
+              <th>Book</th>
+              <th>Copies</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${returns.isEmpty()}">
+              <td class="empty" colspan="4">No returns recorded yet.</td>
+            </tr>
+            <tr th:each="r : ${returns}">
+              <td th:text="${r.sale_id}"></td>
+              <td th:text="${r.returned_on}"></td>
+              <td th:text="${r.title}"></td>
+              <td th:text="${r.quantity}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>

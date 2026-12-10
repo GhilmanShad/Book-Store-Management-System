@@ -3,6 +3,8 @@ package pk.bookstore;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.UUID;
+import java.util.List;
+import java.util.Map;
 import org.springframework.dao.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -36,9 +38,9 @@ public class ShopController {
     }
     @GetMapping("/owner")
     String desk(Model m) {
-        var books = db.queryForList("SELECT * FROM edition ORDER BY title,edition_label");
+        var books = editionList();
         var orders = db.queryForList("SELECT p.*,e.title,e.edition_label,s.name FROM purchase_order p JOIN edition e ON e.id=p.edition_id JOIN supplier s ON s.id=p.supplier_id ORDER BY p.id DESC");
-        var sales = db.queryForList("SELECT s.*,e.title,e.edition_label FROM sale s JOIN edition e ON e.id=s.edition_id ORDER BY s.id DESC");
+        var sales = saleList();
         long copiesInStock = books.stream().mapToLong(book -> ((Number) book.get("stock")).longValue()).sum();
         long openOrders = orders.stream().filter(order ->
             ((Number) order.get("ordered")).intValue() > ((Number) order.get("received")).intValue()).count();
@@ -51,10 +53,35 @@ public class ShopController {
         m.addAttribute("staff",db.queryForList("SELECT id,username,full_name FROM staff WHERE role='EMPLOYEE' ORDER BY full_name"));
         m.addAttribute("suppliers",db.queryForList("SELECT * FROM supplier ORDER BY name"));
         m.addAttribute("offers",db.queryForList("SELECT s.name,e.title,e.edition_label FROM supplier_edition x JOIN supplier s ON s.id=x.supplier_id JOIN edition e ON e.id=x.edition_id ORDER BY s.name,e.title,e.edition_label"));
-        m.addAttribute("returns",db.queryForList("SELECT r.*,e.title FROM customer_return r JOIN sale s ON s.id=r.sale_id JOIN edition e ON e.id=s.edition_id ORDER BY r.id DESC"));
+        m.addAttribute("returns",returnList());
         m.addAttribute("receipts",db.queryForList("SELECT * FROM receipt ORDER BY id DESC"));
         return "owner";
     }
+    @GetMapping("/sales")
+    String salesDesk(Model model, HttpServletRequest request) {
+        model.addAttribute("canManage", request.isUserInRole("OWNER"));
+        model.addAttribute("books", editionList());
+        model.addAttribute("sales", saleList());
+        model.addAttribute("returns", returnList());
+        return "sales";
+    }
+
+    private List<Map<String, Object>> editionList() {
+        return db.queryForList("SELECT * FROM edition ORDER BY title,edition_label");
+    }
+
+    private List<Map<String, Object>> saleList() {
+        return db.queryForList("SELECT s.*,e.title,e.edition_label FROM sale s JOIN edition e ON e.id=s.edition_id ORDER BY s.id DESC");
+    }
+
+    private List<Map<String, Object>> returnList() {
+        return db.queryForList("SELECT r.*,e.title FROM customer_return r JOIN sale s ON s.id=r.sale_id JOIN edition e ON e.id=s.edition_id ORDER BY r.id DESC");
+    }
+
+    private String salesRedirect(HttpServletRequest request) {
+        return request.isUserInRole("OWNER") ? "redirect:/owner#sales" : "redirect:/sales";
+    }
+
     @PostMapping("/owner/book")
     String book(@RequestParam String title,@RequestParam String author,@RequestParam String publisher,
                 @RequestParam(defaultValue="") String edition,@RequestParam BigDecimal price,@RequestParam int opening) {
@@ -101,12 +128,12 @@ public class ShopController {
         return "redirect:/owner#purchasing";
     }
     @PostMapping("/owner/sell")
-    String sell(@RequestParam long edition,@RequestParam int quantity,@RequestParam UUID token) {
-        inventory.sell(edition,quantity,token); return "redirect:/owner#sales";
+    String sell(@RequestParam long edition,@RequestParam int quantity,@RequestParam UUID token, HttpServletRequest request) {
+        inventory.sell(edition,quantity,token); return salesRedirect(request);
     }
     @PostMapping("/owner/return")
-    String giveBack(@RequestParam long sale,@RequestParam int quantity,@RequestParam UUID token) {
-        inventory.acceptReturn(sale,quantity,token); return "redirect:/owner#sales";
+    String giveBack(@RequestParam long sale,@RequestParam int quantity,@RequestParam UUID token, HttpServletRequest request) {
+        inventory.acceptReturn(sale,quantity,token); return salesRedirect(request);
     }
     @PostMapping("/owner/order")
     String order(@RequestParam long supplier,@RequestParam long edition,@RequestParam int quantity,@RequestParam UUID token) {
@@ -129,6 +156,6 @@ public class ShopController {
             case "/owner/staff", "/owner/staff/update", "/owner/staff/remove" -> "#staff";
             default -> "";
         };
-        return "redirect:/owner" + section;
+        return section.equals("#sales") ? salesRedirect(request) : "redirect:/owner" + section;
     }
 }

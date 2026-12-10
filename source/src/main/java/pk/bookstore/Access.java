@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -37,6 +38,8 @@ class Access {
     }
     @Bean SecurityFilterChain security(HttpSecurity http, JdbcTemplate db) throws Exception {
         http.authorizeHttpRequests(a -> a.requestMatchers("/style.css", "/images/bookshelf.webp", "/error").permitAll()
+            .requestMatchers(HttpMethod.GET, "/sales", "/owner/publishers").hasAnyRole("OWNER", "EMPLOYEE")
+            .requestMatchers(HttpMethod.POST, "/owner/sell", "/owner/return").hasAnyRole("OWNER", "EMPLOYEE")
             .requestMatchers("/owner","/owner/**").hasRole("OWNER").anyRequest().authenticated())
             .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true).permitAll())
             .logout(l -> l.logoutSuccessUrl("/login?logout"));

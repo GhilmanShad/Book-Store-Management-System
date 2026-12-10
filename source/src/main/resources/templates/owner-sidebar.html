@@ -12,11 +12,15 @@
       <a href="/owner#sales" th:href="@{/owner} + '#sales'"><span class="nav-icon" aria-hidden="true">↔</span> Sales &amp; returns</a>
       <a href="/owner#purchasing" th:href="@{/owner} + '#purchasing'"><span class="nav-icon" aria-hidden="true">□</span> Purchasing</a>
       <a href="/owner#catalogue" th:href="@{/owner} + '#catalogue'"><span class="nav-icon" aria-hidden="true">▥</span> Manage editions</a>
+      <a href="/owner#staff" th:href="@{/owner} + '#staff'"><span class="nav-icon" aria-hidden="true">♙</span> Employees</a>
+    </th:block>
+    <a th:unless="${canManage}" href="/sales" th:href="@{/sales}"
+       th:attr="aria-current=${activePage == 'sales' ? 'page' : null}">
+      <span class="nav-icon" aria-hidden="true">↔</span> Sales &amp; returns
+    </a>
       <a href="/owner/publishers" th:href="@{/owner/publishers}" th:attr="aria-current=${activePage == 'publishers' ? 'page' : null}">
         <span class="nav-icon" aria-hidden="true">◇</span> Publisher catalogue
       </a>
-      <a href="/owner#staff" th:href="@{/owner} + '#staff'"><span class="nav-icon" aria-hidden="true">♙</span> Employees</a>
-    </th:block>
   </nav>
 
   <form class="sidebar-logout" th:action="@{/logout}" method="post">

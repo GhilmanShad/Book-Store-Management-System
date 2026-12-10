@@ -8,11 +8,11 @@
 </head>
 <body class="desk">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
-  <aside th:replace="~{owner-sidebar :: sidebar(true, 'publishers')}"></aside>
+  <aside th:replace="~{owner-sidebar :: sidebar(${canManage}, 'publishers')}"></aside>
 
   <main id="workspace-content" class="desk-main" tabindex="-1">
     <header class="topbar">
-      <span>Owner desk</span>
+      <span th:text="${canManage ? 'Owner desk' : 'Staff desk'}">Staff desk</span>
     </header>
     <h1 class="workspace-title">Publisher catalogue</h1>
     <p class="publisher-intro">Search imported books from Oxford and Paramount, including editions outside your shop catalogue.</p>

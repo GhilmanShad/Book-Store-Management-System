@@ -101,7 +101,9 @@ class BookstoreTest {
         var staffNav = org.jsoup.Jsoup.parse(staffCatalogue.getResponse().getContentAsString()).selectFirst(".workspace-nav");
         assertNotNull(staffNav);
         assertNotNull(staffNav.selectFirst("a[href='/'][aria-current='page']"));
-        assertNull(staffNav.selectFirst("a[href^='/owner']"));
+        assertNotNull(staffNav.selectFirst("a[href='/sales']"));
+        assertNotNull(staffNav.selectFirst("a[href='/owner/publishers']"));
+        assertNull(staffNav.selectFirst("a[href^='/owner#']"));
         Long id=db.queryForObject("SELECT id FROM staff WHERE username=?",Long.class,username);
         web.perform(post("/owner/staff/remove").with(owner).with(csrf()).param("id",id.toString()))
             .andExpect(status().is3xxRedirection());
@@ -113,8 +115,6 @@ class BookstoreTest {
     @Test void accessAndTemplateRendering() throws Exception {
         web.perform(get("/")).andExpect(status().is3xxRedirection());
         web.perform(get("/owner").with(user("reader").roles("EMPLOYEE"))).andExpect(status().isForbidden());
-        web.perform(get("/owner/publishers").with(user("reader").roles("EMPLOYEE"))).andExpect(status().isForbidden());
-        web.perform(post("/owner/sell").with(user("reader").roles("EMPLOYEE")).with(csrf())).andExpect(status().isForbidden());
         web.perform(get("/owner").with(user("owner").roles("OWNER"))).andExpect(status().isOk());
         var book = new PublisherCatalogue.Quote("Oxford Handbook of Ophthalmology", "", "", "Fourth Edition",
             "Oxford University Press Pakistan", "https://oup.com.pk/oxford-handbook-of-ophthalmology-fourth-edition.html",
@@ -139,6 +139,33 @@ class BookstoreTest {
         assertNotNull(page.selectFirst(".sidebar .workspace-nav a[href='/owner#overview']"));
         assertNotNull(page.selectFirst(".sidebar .workspace-nav a[href='/owner/publishers']"));
         assertNotNull(page.selectFirst(".sidebar form[action='/logout']"));
+    }
+
+    @Test void employeeCanSellReturnAndReadPublisherPrices() throws Exception {
+        var employee = user("reader").roles("EMPLOYEE");
+        web.perform(get("/sales").with(employee)).andExpect(status().isOk());
+        when(publisherListings.find(PublisherListings.Section.ALL, ""))
+            .thenReturn(new PublisherListings.Result(List.of(), 0));
+        var publishers = web.perform(get("/owner/publishers").with(employee)).andExpect(status().isOk()).andReturn();
+        var sidebar = org.jsoup.Jsoup.parse(publishers.getResponse().getContentAsString()).selectFirst(".workspace-nav");
+        assertNotNull(sidebar);
+        assertNull(sidebar.selectFirst("a[href^='/owner#']"));
+        web.perform(post("/owner/order").with(employee).with(csrf())).andExpect(status().isForbidden());
+        web.perform(post("/owner/book").with(employee).with(csrf())).andExpect(status().isForbidden());
+        web.perform(post("/owner/staff").with(employee).with(csrf())).andExpect(status().isForbidden());
+
+        web.perform(post("/owner/sell").with(employee).with(csrf())
+            .param("edition", Long.toString(edition)).param("quantity", "3").param("token", UUID.randomUUID().toString()))
+            .andExpect(redirectedUrl("/sales"));
+        assertEquals(7, stock());
+        web.perform(post("/owner/return").with(employee).with(csrf())
+            .param("sale", Long.toString(sale())).param("quantity", "1").param("token", UUID.randomUUID().toString()))
+            .andExpect(redirectedUrl("/sales"));
+        assertEquals(8, stock());
+        web.perform(post("/owner/return").with(employee).with(csrf())
+            .param("sale", Long.toString(sale())).param("quantity", "3").param("token", UUID.randomUUID().toString()))
+            .andExpect(redirectedUrl("/sales")).andExpect(flash().attributeExists("error"));
+        assertEquals(8, stock());
     }
 
     @Test void recoveryPagesAreRemoved() throws Exception {

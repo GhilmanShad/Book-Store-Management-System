@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 class PublisherController {
@@ -29,11 +30,12 @@ class PublisherController {
     @GetMapping("/owner/publishers")
     String browse(@RequestParam(defaultValue = "") String q,
                   @RequestParam(defaultValue = "ALL") PublisherListings.Section section,
-                  @RequestParam(defaultValue = "") String product, Model model, HttpServletResponse response) {
+                  @RequestParam(defaultValue = "") String product, Model model, HttpServletResponse response, HttpServletRequest request) {
         response.setHeader("Cache-Control", "no-store");
         String query = q.strip();
         String link = product.strip();
         model.addAttribute("q", query);
+        model.addAttribute("canManage", request.isUserInRole("OWNER"));
         model.addAttribute("sections", PublisherListings.Section.values());
         model.addAttribute("section", section);
         model.addAttribute("importComplete", listings.isComplete(section));

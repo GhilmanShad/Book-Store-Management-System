@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales and returns | Bookstore</title>
+  <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
+</head>
+<body class="desk">
+  <a class="skip-link" href="#workspace-content">Skip to content</a>
+  <aside th:replace="~{owner-sidebar :: sidebar(${canManage}, 'sales')}"></aside>
+  <main id="workspace-content" class="desk-main" tabindex="-1">
+    <header class="topbar"><span>Sales desk</span></header>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <section th:replace="~{sales-workspace :: salesWorkspace}"></section>
+  </main>
+</body>
+</html>
