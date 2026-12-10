@@ -44,13 +44,35 @@ class PublisherListings {
     private static final Feed PARAMOUNT_COMPUTER = new Feed(false, "https://paramountbooks.com.pk/collections/computer-my-companion", true);
     private static final Feed PARAMOUNT_MEDICAL = new Feed(false, "https://paramountbooks.com.pk/collections/pathology", true);
 
+    private static final List<Feed> OXFORD_CATEGORIES = oxfordCategories();
+
+    private static List<Feed> oxfordCategories() {
+        try (var input = PublisherListings.class.getResourceAsStream("/oxford-categories.txt");
+             var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+                 java.util.Objects.requireNonNull(input), java.nio.charset.StandardCharsets.UTF_8))) {
+            return reader.lines().filter(path -> !path.isBlank() && !path.startsWith("#"))
+                .map(path -> new Feed(true, "https://oup.com.pk/" + path, true)).toList();
+        } catch (IOException error) {
+            throw new IllegalStateException("Cannot read Oxford catalogue categories", error);
+        }
+    }
+
+    private static List<Feed> oxfordGroup(String prefix, Feed... first) {
+        return java.util.stream.Stream.concat(java.util.Arrays.stream(first), OXFORD_CATEGORIES.stream()
+            .filter(feed -> feed.url().startsWith("https://oup.com.pk/" + prefix))).distinct().toList();
+    }
+
     enum Section {
-        ALL("All categories", List.of(OXFORD_AMAZING_SCIENCE, OXFORD_SCIENCE, OXFORD_FEATURED, OXFORD_SCHOOL, OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE,
+        ALL("All categories", oxfordGroup("", OXFORD_AMAZING_SCIENCE, OXFORD_SCIENCE, OXFORD_FEATURED,
+            OXFORD_SCHOOL, OXFORD_CHILDREN, OXFORD_ACADEMIC, OXFORD_READERS, OXFORD_MEDICINE,
             PARAMOUNT_GENERAL, PARAMOUNT_READERS, PARAMOUNT_COMPUTER, PARAMOUNT_MEDICAL)),
         GENERAL("Featured and general", List.of(OXFORD_FEATURED, OXFORD_ACADEMIC, PARAMOUNT_GENERAL)),
-        SCHOOL("School textbooks", List.of(OXFORD_SCHOOL, OXFORD_SCIENCE, OXFORD_AMAZING_SCIENCE)),
-        READERS("Children’s books", List.of(OXFORD_CHILDREN, OXFORD_READERS, PARAMOUNT_READERS)),
-        COMPUTER("Computer books", List.of(PARAMOUNT_COMPUTER)),
+        SCHOOL("School textbooks", oxfordGroup("school-textbooks", OXFORD_AMAZING_SCIENCE)),
+        READERS("Children’s books", oxfordGroup("children-sbooks", PARAMOUNT_READERS)),
+        ACADEMIC("Higher education and academic", oxfordGroup("academic-generalbooks")),
+        REFERENCES("Dictionaries and references", oxfordGroup("dictionaries-references")),
+        AQA("OxfordAQA", oxfordGroup("oxfordaqa")),
+        COMPUTER("Computer books", oxfordGroup("school-textbooks/computer-studies", PARAMOUNT_COMPUTER)),
         MEDICINE("Medical books", List.of(OXFORD_MEDICINE, PARAMOUNT_MEDICAL));
 
         final String label;
@@ -79,6 +101,7 @@ class PublisherListings {
     private final Clock clock;
     private final JdbcTemplate db;
     private final PublisherCatalogue catalogue;
+    private int nextFeed;
     private final Map<String, Listing> cache = new ConcurrentHashMap<>();
     private final ExecutorService requests = Executors.newFixedThreadPool(4);
 
@@ -129,11 +152,16 @@ class PublisherListings {
     @Transactional
     SyncSummary sync(Section section) {
         var cursors = new LinkedHashMap<Feed, Integer>();
-        for (Feed feed : section.feeds) {
+        int size = section.feeds.size();
+        int start = section == Section.ALL ? nextFeed : 0;
+        int visited = 0;
+        for (; visited < size && cursors.size() < 12; visited++) {
+            Feed feed = section.feeds.get((start + visited) % size);
             var saved = db.queryForList("SELECT next_page FROM publisher_import WHERE feed=?", Integer.class, feed.url());
             int page = saved.isEmpty() ? 1 : saved.get(0);
             if (page > 0) cursors.put(feed, page);
         }
+        if (section == Section.ALL) nextFeed = (start + visited) % size;
         var pending = new LinkedHashMap<Feed, CompletableFuture<Listing>>();
         cursors.forEach((feed, page) ->
             pending.put(feed, CompletableFuture.supplyAsync(() -> load(feed, page), requests)));

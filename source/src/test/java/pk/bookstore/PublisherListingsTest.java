@@ -31,6 +31,9 @@ class PublisherListingsTest {
         var book = new PublisherCatalogue.Quote("Example Reader", "Test Author", "9789692105361", "", "Paramount Books",
             "https://paramountbooks.com.pk/products/example-reader", null, checked);
         try {
+            for (var other : section.feeds.subList(1, section.feeds.size())) {
+                doReturn(new PublisherListings.Listing(List.of(), false, false, Instant.MAX)).when(importer).load(other, 1);
+            }
             doReturn(new PublisherListings.Listing(List.of(), true, false, Instant.MAX)).when(importer).load(source, 1);
             doReturn(new PublisherListings.Listing(List.of(book), false, false, Instant.MAX)).when(importer).load(source, 2);
             assertFalse(importer.sync(section).complete());
@@ -43,6 +46,18 @@ class PublisherListingsTest {
         } finally {
             importer.stop();
             search.stop();
+        }
+    }
+
+    @Test void includesThePublicOxfordBookCategories() {
+        var all = PublisherListings.Section.ALL.feeds;
+        assertEquals(73, all.stream().map(PublisherListings.Feed::url)
+            .filter(url -> url.matches("https://oup\\.com\\.pk/(school-textbooks|children-sbooks|academic-generalbooks|dictionaries-references|oxfordaqa)(/[a-z0-9-]+)?\\.html"))
+            .count());
+        for (var section : List.of(PublisherListings.Section.SCHOOL, PublisherListings.Section.READERS,
+            PublisherListings.Section.ACADEMIC, PublisherListings.Section.REFERENCES, PublisherListings.Section.AQA)) {
+            assertFalse(section.feeds.isEmpty());
+            assertTrue(all.containsAll(section.feeds));
         }
     }
 
