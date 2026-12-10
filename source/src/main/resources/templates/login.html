@@ -14,13 +14,11 @@
       <h1>Sign in</h1>
       <p class="error" role="alert" th:if="${param.error}">That username or password didn’t match.</p>
       <p class="status" role="status" th:if="${param.logout}">You’ve signed out.</p>
-      <p class="status" role="status" th:if="${param.passwordReset}">Password reset. Sign in with your new password.</p>
       <form class="login-form" th:action="@{/login}" method="post">
         <label>Username<input name="username" autocomplete="username" required autofocus></label>
         <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
         <button type="submit">Sign in <span aria-hidden="true">→</span></button>
       </form>
-      <p class="account-link"><a th:href="@{/forgot-password}" href="/forgot-password">Forgot password?</a></p>
     </div>
   </main>
 </body>

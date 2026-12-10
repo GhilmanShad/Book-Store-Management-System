@@ -101,7 +101,6 @@ class BookstoreTest {
         var staffNav = org.jsoup.Jsoup.parse(staffCatalogue.getResponse().getContentAsString()).selectFirst(".workspace-nav");
         assertNotNull(staffNav);
         assertNotNull(staffNav.selectFirst("a[href='/'][aria-current='page']"));
-        assertNotNull(staffNav.selectFirst("a[href='/account/recovery']"));
         assertNull(staffNav.selectFirst("a[href^='/owner']"));
         Long id=db.queryForObject("SELECT id FROM staff WHERE username=?",Long.class,username);
         web.perform(post("/owner/staff/remove").with(owner).with(csrf()).param("id",id.toString()))
@@ -137,51 +136,14 @@ class BookstoreTest {
         assertNotNull(page.selectFirst(".sidebar form[action='/logout']"));
     }
 
-    @Test void recoveryCodeResetsPasswordOnceAndRevokesExistingSessions() throws Exception {
-        String username = "recovery-" + UUID.randomUUID();
-        String oldPassword = "employee-original-secret";
-        String newPassword = "employee-recovered-secret";
-        web.perform(post("/owner/staff").with(user("owner").roles("OWNER")).with(csrf())
-            .param("username", username).param("name", "Recovery fixture").param("password", oldPassword))
-            .andExpect(status().is3xxRedirection());
-        var initialLogin = web.perform(post("/login").with(csrf())
-            .param("username", username).param("password", oldPassword)).andExpect(redirectedUrl("/")).andReturn();
-        var oldSession = (org.springframework.mock.web.MockHttpSession) initialLogin.getRequest().getSession(false);
-        assertNotNull(oldSession);
-
-        web.perform(get("/account/recovery")).andExpect(redirectedUrl("http://localhost/login"));
-        web.perform(get("/forgot-password")).andExpect(status().isOk());
-        web.perform(post("/account/recovery").session(oldSession).with(csrf()).param("currentPassword", "incorrect"))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("The current password did not match.")));
-        var enrollment = web.perform(post("/account/recovery").session(oldSession).with(csrf())
-            .param("currentPassword", oldPassword)).andExpect(status().isOk()).andReturn();
-        var displayed = org.jsoup.Jsoup.parse(enrollment.getResponse().getContentAsString()).selectFirst(".recovery-code code");
-        assertNotNull(displayed);
-        String code = displayed.text();
-        String stored = db.queryForObject("SELECT recovery_code_hash FROM staff WHERE username=?", String.class, username);
-        assertNotNull(stored);
-        assertTrue(stored.matches("[0-9a-f]{64}"));
-        assertFalse(stored.contains(code.replace("-", "").toLowerCase(java.util.Locale.ROOT)));
-        web.perform(get("/account/recovery").session(oldSession))
-            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(code))));
-
-        web.perform(post("/forgot-password").param("username", username).param("code", code)
-            .param("newPassword", newPassword).param("confirmPassword", newPassword))
-            .andExpect(status().isForbidden());
-        web.perform(post("/forgot-password").with(csrf()).param("username", username).param("code", code)
-            .param("newPassword", newPassword).param("confirmPassword", "different-password"))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("The new passwords do not match.")));
-        web.perform(post("/forgot-password").with(csrf()).param("username", username).param("code", code)
-            .param("newPassword", newPassword).param("confirmPassword", newPassword))
-            .andExpect(redirectedUrl("/login?passwordReset"));
-        web.perform(get("/").session(oldSession)).andExpect(redirectedUrl("/login"));
-
-        web.perform(post("/forgot-password").with(csrf()).param("username", username).param("code", code)
-            .param("newPassword", oldPassword).param("confirmPassword", oldPassword))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("The username or recovery code did not match.")));
-        web.perform(post("/login").with(csrf()).param("username", username).param("password", oldPassword))
-            .andExpect(redirectedUrl("/login?error"));
-        web.perform(post("/login").with(csrf()).param("username", username).param("password", newPassword))
-            .andExpect(redirectedUrl("/"));
+    @Test void recoveryPagesAreRemoved() throws Exception {
+        var login = web.perform(get("/login")).andExpect(status().isOk()).andReturn();
+        var page = org.jsoup.Jsoup.parse(login.getResponse().getContentAsString());
+        assertNull(page.selectFirst("a[href='/forgot-password']"));
+        var owner = user("owner").roles("OWNER");
+        web.perform(get("/account/recovery").with(owner)).andExpect(status().isNotFound());
+        web.perform(post("/account/recovery").with(owner).with(csrf())).andExpect(status().isNotFound());
+        web.perform(get("/forgot-password").with(owner)).andExpect(status().isNotFound());
+        web.perform(post("/forgot-password").with(owner).with(csrf())).andExpect(status().isNotFound());
     }
 }
