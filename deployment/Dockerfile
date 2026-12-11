@@ -6,7 +6,11 @@ RUN mvn -B clean package
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /build/target/bookstore-0.3.0.jar app.jar
-RUN mkdir data && chown -R 10001:10001 /app
-USER 10001
+COPY deployment/start-container.sh /app/start-container.sh
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends util-linux \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -m 0700 /app/data \
+    && chown 10001:10001 /app/data
 EXPOSE 8080
-ENTRYPOINT ["java","-jar","app.jar"]
+ENTRYPOINT ["/bin/sh","/app/start-container.sh"]
